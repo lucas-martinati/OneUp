@@ -1,0 +1,544 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(env(safe-area-inset-top, 12px), 16px) 18px max(env(safe-area-inset-bottom, 18px), 22px);
+  color: rgb(255, 255, 255);
+  overflow: hidden;
+  user-select: none;
+  touch-action: pan-y;
+  transition: background 0.55s ease;
+}
+
+.bgGold {
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(251, 191, 36, 0.28) 0%, transparent 56%),
+    radial-gradient(ellipse at 18% 84%, rgba(245, 158, 11, 0.2) 0%, transparent 50%),
+    rgb(10, 10, 22);
+}
+
+.bgCyan {
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(14, 165, 233, 0.3) 0%, transparent 58%),
+    radial-gradient(ellipse at 82% 82%, rgba(99, 102, 241, 0.22) 0%, transparent 52%),
+    rgb(8, 12, 26);
+}
+
+.bgCoral {
+  background:
+    radial-gradient(ellipse at 50% 22%, rgba(244, 63, 94, 0.28) 0%, transparent 58%),
+    radial-gradient(ellipse at 20% 80%, rgba(249, 115, 22, 0.22) 0%, transparent 54%),
+    rgb(18, 9, 20);
+}
+
+.bgViolet {
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(139, 92, 246, 0.32) 0%, transparent 58%),
+    radial-gradient(ellipse at 80% 80%, rgba(236, 72, 153, 0.22) 0%, transparent 52%),
+    rgb(13, 9, 28);
+}
+
+.bgEmerald {
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(16, 185, 129, 0.28) 0%, transparent 58%),
+    radial-gradient(ellipse at 22% 82%, rgba(6, 182, 212, 0.22) 0%, transparent 52%),
+    rgb(7, 18, 22);
+}
+
+.topBar {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 4;
+}
+
+.progressRow {
+  display: flex;
+  gap: 5px;
+  width: 100%;
+}
+
+.progressTrack {
+  flex: 1;
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: rgb(255, 255, 255);
+}
+
+.progressDone {
+  width: 100%;
+}
+
+.progressActive {
+  width: 100%;
+  transform-origin: left center;
+  animation: wrappedProgress 6.5s linear forwards;
+}
+
+.progressPaused {
+  animation-play-state: paused;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brandPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.closeBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.35);
+  color: rgb(255, 255, 255);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.closeBtn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  transform: scale(1.06);
+}
+
+.slideHost {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px 4px;
+  z-index: 2;
+  overflow-y: auto;
+}
+
+.slideContent {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  animation: wrappedSlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kicker {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 2.8px;
+  text-transform: uppercase;
+  color: rgba(254, 240, 138, 0.9);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.65rem, 6vw, 2.3rem);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.bigNumber {
+  font-size: clamp(3.4rem, 14vw, 5.2rem);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, rgb(255, 255, 255) 0%, rgb(254, 240, 138) 60%, rgb(251, 191, 36) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 22px rgba(251, 191, 36, 0.35));
+}
+
+.desc {
+  margin: 0;
+  max-width: 340px;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: rgba(226, 232, 240, 0.85);
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.statTile {
+  padding: 14px 12px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.statTileVal {
+  font-size: 1.55rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.statTileLbl {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.75);
+}
+
+.breakdownList {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.breakdownItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.breakdownHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.barTrack {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.heroOrb {
+  width: 96px;
+  height: 96px;
+  border-radius: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+
+.podiumList {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.podiumItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.podiumLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.podiumRank {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: rgb(251, 191, 36);
+}
+
+.podiumName {
+  font-size: 0.9rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.podiumVal {
+  font-size: 0.88rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: rgba(254, 240, 138, 0.95);
+}
+
+.monthBars {
+  width: 100%;
+  max-width: 380px;
+  height: 164px;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  padding: 12px 10px 8px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-sizing: border-box;
+}
+
+.monthCol {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+
+.monthVal {
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: rgba(226, 232, 240, 0.65);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.monthValPeak {
+  color: rgb(254, 240, 138);
+}
+
+.monthBarTrack {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+
+.monthBar {
+  width: 100%;
+  min-height: 4px;
+  border-radius: 6px 6px 3px 3px;
+  background: rgba(255, 255, 255, 0.28);
+  transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.monthBarPeak {
+  background: linear-gradient(180deg, rgb(254, 240, 138), rgb(251, 191, 36));
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.5);
+}
+
+.monthLbl {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.72);
+  text-transform: uppercase;
+}
+
+.yearProgressBox {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.yearProgressMeta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: rgba(254, 240, 138, 0.92);
+  font-variant-numeric: tabular-nums;
+}
+
+.yearProgressTrack {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.yearProgressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgb(245, 158, 11), rgb(251, 191, 36), rgb(254, 240, 138));
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.55);
+  transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.highlightBanner {
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: rgb(254, 240, 138);
+  width: 100%;
+  max-width: 360px;
+  box-sizing: border-box;
+}
+
+.shareActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.shareRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.actionBtn {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.12);
+  color: rgb(255, 255, 255);
+  font-size: 0.86rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.actionBtn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.actionBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ctaGold {
+  width: 100%;
+  padding: 14px 18px;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgb(251, 191, 36), rgb(245, 158, 11));
+  color: rgb(15, 17, 32);
+  font-size: 0.96rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(251, 191, 36, 0.35);
+  transition: transform 0.2s ease;
+}
+
+.ctaGold:hover {
+  transform: translateY(-1px);
+}
+
+.navFooter {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 4;
+  padding-top: 8px;
+}
+
+.navBtn {
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgb(255, 255, 255);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.navBtn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.slideCounter {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes wrappedProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes wrappedSlideIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slideContent {
+    animation: none;
+  }
+}

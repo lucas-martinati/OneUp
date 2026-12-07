@@ -48,6 +48,7 @@ export function sanitizeForCloud(data) {
   delete restOfData.cardio;
   delete restOfData.streakFreezes;
   delete restOfData.frozenDays;
+  delete restOfData.yearArchives;
   return { ...restOfData, completions: sanitizedCompletions };
 }
 
@@ -122,15 +123,22 @@ export function mergeData(localData, cloudData) {
   // data as the absolute ground truth and overwrite local state.
   if (cloudLCCTs > localLCCTs && !localLCCIsPlaceholder) {
     logger.info('Cloud data is newer than local data. Overwriting local cache with cloud state.');
+    const resolvedStartDate = [localData.startDate, cloudData.startDate].filter(Boolean).sort().at(-1) || cloudData.startDate;
     return {
       progressVersion: cloudData.progressVersion || 0,
-      startDate: cloudData.startDate,
+      startDate: resolvedStartDate,
       userStartDate: cloudData.userStartDate,
+      ...(cloudData.originalStartDate || localData.originalStartDate
+        ? { originalStartDate: [localData.originalStartDate, cloudData.originalStartDate].filter(Boolean).sort()[0] }
+        : {}),
       completions: reattachLocalCounts(cloudData.completions, localData.completions),
       isSetup: cloudData.isSetup,
       lastCompletionChange: cloudData.lastCompletionChange,
       cardio: cloudData.cardio || { sessions: {} },
       notes: cloudData.notes || {},
+      ...(localData.yearArchives || cloudData.yearArchives
+        ? { yearArchives: { ...(localData.yearArchives || {}), ...(cloudData.yearArchives || {}) } }
+        : {}),
       ...mergeStreakFreeze(localData, cloudData),
     };
   }
@@ -179,10 +187,15 @@ export function mergeData(localData, cloudData) {
     ...(cloudData.cardio?.sessions || {}) 
   };
 
+  // Keep the latest season startDate so an older device cannot revert a New Year rollover.
+  const latestStartDate = [localData.startDate, cloudData.startDate].filter(Boolean).sort().at(-1);
+  const earliestOriginalStart = [localData.originalStartDate, cloudData.originalStartDate].filter(Boolean).sort()[0];
+
   const result = {
     progressVersion: Math.max(localData.progressVersion || 0, cloudData.progressVersion || 0),
-    startDate: localData.startDate || cloudData.startDate,
+    startDate: latestStartDate || localData.startDate || cloudData.startDate,
     userStartDate: localData.userStartDate || cloudData.userStartDate,
+    ...(earliestOriginalStart ? { originalStartDate: earliestOriginalStart } : {}),
     completions: mergedCompletions,
     isSetup: localData.isSetup || cloudData.isSetup,
     lastCompletionChange: finalLCC,
@@ -192,6 +205,9 @@ export function mergeData(localData, cloudData) {
       sessions: mergedSessions
     },
     notes: { ...(localData.notes || {}), ...(cloudData.notes || {}) },
+    ...(localData.yearArchives || cloudData.yearArchives
+      ? { yearArchives: { ...(cloudData.yearArchives || {}), ...(localData.yearArchives || {}) } }
+      : {}),
     ...mergeStreakFreeze(localData, cloudData),
   };
 

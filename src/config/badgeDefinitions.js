@@ -1,6 +1,6 @@
 import {
   Target, Flame, Zap, Calendar, TrendingUp, Trophy, Medal, Gem, Rocket,
-  Star, Award, Crown, Activity, Sun, Moon, Users, Ghost, Share2
+  Star, Award, Crown, Activity, Sun, Moon, Users, Ghost, Share2, Sparkles
 } from '@utils/icons';
 
 // Presentation metadata for achievement badges; unlock rules are shared with the server.
@@ -10,7 +10,7 @@ import { BADGE_RULES } from '@shared/badgeRules.js';
 
 export const BADGE_ICONS = {
   Target, Flame, Zap, Calendar, TrendingUp, Trophy, Medal, Gem, Rocket,
-  Star, Award, Crown, Activity, Sun, Moon, Users, Ghost, Share2
+  Star, Award, Crown, Activity, Sun, Moon, Users, Ghost, Share2, Sparkles
 };
 
 const METADATA = [
@@ -65,8 +65,9 @@ const METADATA = [
   { id: 'evening_25',     icon: 'Moon',   color: '#4338ca', category: 'horaires', descKey: 'workout_count_desc' },
 
   // ── Social ───────────────────────────────────────────────────────────
-  { id: 'first_share',    icon: 'Share2', color: '#3b82f6', category: 'social' },
-  { id: 'white_hat',      icon: 'Award',  color: '#ffffff', category: 'social' },
+  { id: 'first_share',    icon: 'Share2',   color: '#3b82f6', category: 'social' },
+  { id: 'white_hat',      icon: 'Award',    color: '#ffffff', category: 'social' },
+  { id: 'season_veteran', icon: 'Sparkles', color: '#fbbf24', category: 'social' },
 
   // ── Secrets ──────────────────────────────────────────────────────────
   { id: 'ghost',         icon: 'Ghost',  color: '#6b7280', category: 'secrets', secret: true },

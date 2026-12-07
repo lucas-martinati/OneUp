@@ -412,6 +412,16 @@ class CloudSyncService {
     await this.ensureInitialized();
     return this._userDataService.loadCustomCategoriesFromCloud(...args);
   };
+
+  saveYearArchiveToCloud = async (...args) => {
+    await this.ensureInitialized();
+    return this._userDataService.saveYearArchiveToCloud(...args);
+  };
+
+  loadYearArchivesFromCloud = async (...args) => {
+    await this.ensureInitialized();
+    return this._userDataService.loadYearArchivesFromCloud(...args);
+  };
 }
 
 export const cloudSync = new CloudSyncService();

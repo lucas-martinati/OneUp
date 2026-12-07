@@ -3,6 +3,7 @@ import { useProgressStore } from '@store/useProgressStore';
 import { useSettingsStore } from '@store/useSettingsStore';
 import { useExercises } from '@contexts/ExercisesContext';
 import { useComputedStatsStore } from '@store/useComputedStatsStore';
+import { getYearFromDateStr } from '@shared/yearArchive.js';
 
 /**
  * Invisible component that synchronizes computed stats into the Zustand store.
@@ -48,15 +49,19 @@ export function ComputedStatsSynchronizer() {
     }), [getDifficulty]);
 
     const userStartDate = useProgressStore(s => s.userStartDate);
+    const startDate = useProgressStore(s => s.startDate);
+    const yearArchives = useProgressStore(s => s.yearArchives);
 
     // Recompute whenever any input changes
     useEffect(() => {
+        const seasonYear = getYearFromDateStr(startDate) || new Date().getFullYear();
         recompute(
             completions, { exerciseDifficulties, weekStartDay }, getDayNumber,
             customExercises, hasShared, achievements,
-            getConfig, userStartDate, frozenDays
+            getConfig, userStartDate, frozenDays,
+            { seasonYear, yearArchives }
         );
-    }, [completions, exerciseDifficulties, weekStartDay, getDayNumber, customExercises, hasShared, achievements, getConfig, userStartDate, frozenDays, recompute]);
+    }, [completions, exerciseDifficulties, weekStartDay, getDayNumber, customExercises, hasShared, achievements, getConfig, userStartDate, startDate, yearArchives, frozenDays, recompute]);
 
     return null; // Invisible component
 }

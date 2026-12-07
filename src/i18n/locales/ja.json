@@ -164,6 +164,10 @@
       "level_five_week": {
         "title": "充実した1週間",
         "desc": "全体の連続記録をレベル5以上で7日間のトレーニングにわたって維持する。"
+      },
+      "season_veteran": {
+        "title": "シーズン・ベテラン",
+        "desc": "OneUpで年越しを迎え、シーズンをアーカイブしました。"
       }
     },
     "badgesUnlocked": "バッジのロックが解除されました",
@@ -751,7 +755,10 @@
     "selectAll": "すべて選択",
     "deselectAll": "すべて解除",
     "daysOfEffort_one": "{{count}} 日の努力",
-    "daysOfEffort_other": "{{count}} 日の努力"
+    "daysOfEffort_other": "{{count}} 日の努力",
+    "archiveLabel": "アーカイブ",
+    "replayWrappedTitle": "{{year}} Wrappedを見る",
+    "replayWrappedSub": "アニメーション振り返りと共有カード"
   },
   "store": {
     "historyDesc": "ワンアップトランザクション",
@@ -1069,6 +1076,126 @@
       "synced": "同期済み",
       "home": "ホーム",
       "noRoutines": "スマホでルーティンを作成"
+    }
+  },
+  "newYear": {
+    "happyNewYear": "{{year}}年あけましておめでとう！",
+    "previewBadge": "プレビュー",
+    "skip": "スキップ",
+    "newSeasonLabel": "新シーズン {{year}}",
+    "closingYearLabel": "{{year}}年シーズン終了",
+    "closingSubtitle": "{{year}}年の記録を永久アーカイブに保存中…",
+    "welcomeSubtitle": "{{fromYear}}年のスコアは保存されました。{{toYear}}年はDay 1から再スタート！",
+    "chipArchivedReps": "{{count}}回をアーカイブ ({{year}})",
+    "chipArchived": "{{year}}年シーズンをアーカイブ済み",
+    "chipStreakPreserved": "{{count}}日連続ストリーク継続",
+    "chipVeteranUnlocked": "ベテランバッジ獲得",
+    "openWrappedCta": "{{year}} Wrappedを見る",
+    "startDayOne": "Day 1をスタート ({{year}})"
+  },
+  "wrapped": {
+    "shareText": "私のOneUp Wrapped {{year}}：合計{{reps}}レップ！",
+    "sharedSuccess": "カードを共有しました！",
+    "downloadedSuccess": "画像を保存しました！",
+    "shareError": "カードを生成できませんでした。",
+    "saveImage": "保存",
+    "letsGoNextYear": "{{year}}年を始めよう",
+    "weekdays": [
+      "日曜日",
+      "月曜日",
+      "火曜日",
+      "水曜日",
+      "木曜日",
+      "金曜日",
+      "土曜日"
+    ],
+    "intro": {
+      "kicker": "{{year}}年の振り返り",
+      "title": "{{year}}年のアクティブ日数",
+      "subtitle": "{{total}}日中{{days}}日達成（年間{{rate}}%）。",
+      "firstDay": "最初のアクティブ日：{{date}}"
+    },
+    "volume": {
+      "kicker": "総ボリューム",
+      "title": "累計レップ数",
+      "avgPerDay": "アクティブ日あたり平均{{count}}レップ"
+    },
+    "champion": {
+      "kicker": "最も取り組んだ種目",
+      "subtitle": "{{days}}日間で{{reps}}レップ達成"
+    },
+    "records": {
+      "kicker": "ベスト記録",
+      "title": "ストリーク＆記録",
+      "maxStreak": "最長ストリーク",
+      "perfectDays": "パーフェクト日",
+      "bestDay": "最高記録日：{{date}}（{{reps}}レップ）"
+    },
+    "rhythm": {
+      "kicker": "{{year}}年のリズム",
+      "peakTitle": "{{month}}が絶好調",
+      "fallbackTitle": "月別アクティビティ",
+      "peakDesc": "{{month}}は{{days}}日達成で最も力強い月でした。"
+    },
+    "levels": {
+      "kicker": "熟練度",
+      "title": "獲得レベル合計",
+      "subtitle": "そのうちレベル10達成は{{perfect}}回。"
+    },
+    "cardio": {
+      "kicker": "持久力＆筋力",
+      "title": "限界突破",
+      "sessions": "有酸素{{count}}回",
+      "heaviestLift": "最大重量"
+    },
+    "archetype": {
+      "label": "あなたのアスリートタイプ",
+      "favSlot": "得意な時間帯：{{slot}}",
+      "favDay": "最強の曜日：{{day}}"
+    },
+    "archetypes": {
+      "perfectionist": {
+        "title": "パーフェクショニスト",
+        "desc": "妥協なし。常にレベル10とパーフェクト日を目指します。"
+      },
+      "metronome": {
+        "title": "メトロノーム",
+        "desc": "揺るぎない継続力。毎日の習慣こそ最強の武器。"
+      },
+      "volume_titan": {
+        "title": "ボリューム・タイタン",
+        "desc": "年間を通じて圧倒的なレップ数を積み上げました。"
+      },
+      "horizon_runner": {
+        "title": "ホライズン・ランナー",
+        "desc": "常に前へ。距離を重ねるほど強くなる。"
+      },
+      "night_owl": {
+        "title": "ナイトオウル",
+        "desc": "世界が静まる夜に本領を発揮するタイプ。"
+      },
+      "dawn_blade": {
+        "title": "ドーン・ブレイド",
+        "desc": "誰よりも早く朝から1日を勝ち取ります。"
+      },
+      "polyvalent": {
+        "title": "オールラウンダー",
+        "desc": "全身をバランス良く鍛え抜く万能タイプ。"
+      },
+      "weekend_warrior": {
+        "title": "ウィークエンド・ウォリアー",
+        "desc": "週末に最大のエネルギーを発揮します。"
+      },
+      "rising_spark": {
+        "title": "ライジング・スパーク",
+        "desc": "今年、炎が灯りました。ここからさらに飛躍します。"
+      }
+    },
+    "shareCard": {
+      "totalVolume": "合計レップ",
+      "activeDays": "アクティブ日",
+      "bestStreak": "最長連続",
+      "perfectDays": "パーフェクト"
     }
   }
 }

@@ -49,6 +49,13 @@
         ".write": "auth.token.admin === true"
       }
     },
+    "leaderboardArchives": {
+      // Archives figées de fin de saison (écrites uniquement par la Cloud Function).
+      ".read": "auth != null",
+      "$year": {
+        ".write": false
+      }
+    },
     "publicProfiles": {
       // Stats publiques dérivées (par exercice + streaks), calculées et écrites
       // EXCLUSIVEMENT par la Cloud Function recomputeLeaderboardEntry. Lecture

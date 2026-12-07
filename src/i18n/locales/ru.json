@@ -164,6 +164,10 @@
       "level_five_week": {
         "title": "Сильная неделя",
         "desc": "Поддерживайте общую серию на уровне 5 или выше в течение 7 тренировочных дней."
+      },
+      "season_veteran": {
+        "title": "Ветеран сезона",
+        "desc": "Встретил Новый год в OneUp и сохранил сезон в архив."
       }
     },
     "badgesUnlocked": "Разблокированные значки",
@@ -751,7 +755,10 @@
     "selectAll": "Выбрать все",
     "deselectAll": "Снять выделение",
     "daysOfEffort_one": "{{count}} день работы",
-    "daysOfEffort_other": "{{count}} дней работы"
+    "daysOfEffort_other": "{{count}} дней работы",
+    "archiveLabel": "Архив",
+    "replayWrappedTitle": "Посмотреть Wrapped {{year}}",
+    "replayWrappedSub": "Анимированные итоги года и карточка для публикации"
   },
   "store": {
     "historyDesc": "Транзакция OneUp",
@@ -1069,6 +1076,126 @@
       "synced": "Синхронизировано",
       "home": "Главная",
       "noRoutines": "Создайте программы на телефоне"
+    }
+  },
+  "newYear": {
+    "happyNewYear": "С Новым {{year}} годом!",
+    "previewBadge": "Предпросмотр",
+    "skip": "Пропустить",
+    "newSeasonLabel": "Новый сезон {{year}}",
+    "closingYearLabel": "Завершение {{year}}",
+    "closingSubtitle": "Сохраняем твой путь за {{year}} год в архив навсегда…",
+    "welcomeSubtitle": "Результат {{fromYear}} года в архиве. Счётчик начинается с Дня 1 для {{toYear}}!",
+    "chipArchivedReps": "{{count}} повт. в архиве ({{year}})",
+    "chipArchived": "Сезон {{year}} в архиве",
+    "chipStreakPreserved": "Серия {{count}} дн. сохранена",
+    "chipVeteranUnlocked": "Значок Ветерана открыт",
+    "openWrappedCta": "Открыть мой Wrapped {{year}}",
+    "startDayOne": "Начать День 1 ({{year}})"
+  },
+  "wrapped": {
+    "shareText": "Мой OneUp Wrapped {{year}}: {{reps}} повторений!",
+    "sharedSuccess": "Карточка отправлена!",
+    "downloadedSuccess": "Изображение сохранено!",
+    "shareError": "Не удалось создать карточку.",
+    "saveImage": "Сохранить",
+    "letsGoNextYear": "Вперёд в {{year}}",
+    "weekdays": [
+      "Воскресенье",
+      "Понедельник",
+      "Вторник",
+      "Среда",
+      "Четверг",
+      "Пятница",
+      "Суббота"
+    ],
+    "intro": {
+      "kicker": "Итоги {{year}}",
+      "title": "Активных дней в {{year}}",
+      "subtitle": "{{days}} активных дней из {{total}} ({{rate}}% года).",
+      "firstDay": "Первый активный день: {{date}}"
+    },
+    "volume": {
+      "kicker": "Общий объём",
+      "title": "Выполнено повторений",
+      "avgPerDay": "В среднем {{count}} повт. за активный день"
+    },
+    "champion": {
+      "kicker": "Твоё главное упражнение",
+      "subtitle": "{{reps}} повторений за {{days}} активных дней"
+    },
+    "records": {
+      "kicker": "Твои вершины",
+      "title": "Серии и рекорды",
+      "maxStreak": "Лучшая серия",
+      "perfectDays": "Идеальные дни",
+      "bestDay": "Рекордный день: {{date}} ({{reps}} повт.)"
+    },
+    "rhythm": {
+      "kicker": "Твой ритм {{year}}",
+      "peakTitle": "{{month}} на пике",
+      "fallbackTitle": "Месяц за месяцем",
+      "peakDesc": "{{month}} стал самым сильным месяцем: {{days}} выполненных дней."
+    },
+    "levels": {
+      "kicker": "Мастерство",
+      "title": "Заработано уровней",
+      "subtitle": "Включая {{perfect}} целей, закрытых на уровне 10."
+    },
+    "cardio": {
+      "kicker": "Выносливость и сила",
+      "title": "За пределами",
+      "sessions": "{{count}} кардио-тренировок",
+      "heaviestLift": "Макс. вес"
+    },
+    "archetype": {
+      "label": "Твой тип атлета",
+      "favSlot": "Любимое время: {{slot}}",
+      "favDay": "Сильный день: {{day}}"
+    },
+    "archetypes": {
+      "perfectionist": {
+        "title": "Перфекционист",
+        "desc": "Ты не останавливаешься на малом — твоя цель уровень 10 и идеальные дни."
+      },
+      "metronome": {
+        "title": "Метроном",
+        "desc": "Железная регулярность. День за днём дисциплина — твоя суперсила."
+      },
+      "volume_titan": {
+        "title": "Титан объёма",
+        "desc": "Колоссальное количество повторений за весь год."
+      },
+      "horizon_runner": {
+        "title": "Покоритель горизонта",
+        "desc": "Всегда в движении — километры остаются позади."
+      },
+      "night_owl": {
+        "title": "Ночная сова",
+        "desc": "Когда мир затихает, ты включаешься на полную."
+      },
+      "dawn_blade": {
+        "title": "Стальной рассвет",
+        "desc": "Ты побеждаешь день ещё ранним утром."
+      },
+      "polyvalent": {
+        "title": "Универсал",
+        "desc": "Ни одна мышца не забыта — ты владеешь всем арсеналом."
+      },
+      "weekend_warrior": {
+        "title": "Воин выходных",
+        "desc": "В выходные ты выдаёшь максимум энергии."
+      },
+      "rising_spark": {
+        "title": "Искра",
+        "desc": "В этом году ты зажёг огонь. Главное ещё впереди."
+      }
+    },
+    "shareCard": {
+      "totalVolume": "Всего повторений",
+      "activeDays": "Активных дней",
+      "bestStreak": "Лучшая серия",
+      "perfectDays": "Идеальных дней"
     }
   }
 }

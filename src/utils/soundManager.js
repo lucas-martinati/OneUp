@@ -88,6 +88,8 @@ function playSound(soundName) {
       playAudioFile('success');
     } else if (soundName === 'poke') {
       playAudioFile('poke');
+    } else if (soundName === 'celebrate') {
+      playAudioFile('perfect');
     }
   } catch (err) {
     // Silently fail if audio can't play
@@ -98,6 +100,7 @@ function playSound(soundName) {
 export const sounds = {
   success: () => playSound('success'),
   click: () => playSound('click'),
-  poke: () => playSound('poke')
+  poke: () => playSound('poke'),
+  celebrate: () => playSound('celebrate')
 };
 

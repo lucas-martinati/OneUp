@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useState, useMemo, useRef, useCallback } from 'react';
+import React, { useEffect, useLayoutEffect, useState, useMemo, useRef, useCallback, Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CSSConfetti } from '@components/feedback/CSSConfetti';
 import { OfflineBanner } from '@components/feedback/OfflineBanner';
@@ -12,6 +12,14 @@ import { DashboardNavBar } from './components/DashboardNavBar';
 import { ActiveWorkoutIndicator } from './components/ActiveWorkoutIndicator';
 import { CategoryNav } from './components/CategoryNav';
 import { DashboardEvents, EventHud } from '@features/events';
+import { useNewYearRollover } from '@features/newYear';
+
+const NewYearTransition = lazy(() =>
+    import('@features/newYear/components/NewYearTransition').then(m => ({ default: m.NewYearTransition }))
+);
+const WrappedOverlay = lazy(() =>
+    import('@features/newYear/components/WrappedOverlay').then(m => ({ default: m.WrappedOverlay }))
+);
 import { useAchievementToast } from '@hooks/useAchievementToast';
 import { CATEGORIES, buildFullCategoryOrder, buildFullCategoryColors, isUserCategory } from '@config/categories';
 import { useBackHandler } from '@hooks/useBackHandler';
@@ -189,6 +197,14 @@ export function Dashboard() {
     } = useDashboardState();
 
     const {
+        ceremony: newYearCeremony,
+        wrappedArchive,
+        handleOpenWrappedFromCeremony,
+        handleCloseCeremony,
+        handleCloseWrapped,
+    } = useNewYearRollover(today);
+
+    const {
         classicSelected, weightsSelected, customSelected, userCatSelected,
         globalSelectedId, selectedExercise, handleSelectExercise
     } = useDashboardSelection(currentCatKey, customExercises, customExercisesMap, exercisesByUserCategory);
@@ -211,7 +227,7 @@ export function Dashboard() {
         }
     }, [detectedAchievement, showAchievement, clearAchievement]);
 
-    const dayNumber = useMemo(() => getDayNumber(today), [getDayNumber, today]);
+    const dayNumber = useMemo(() => (startDate ? getDayNumber(today) : 0), [getDayNumber, today, startDate]);
 
     const defaultCustomExercises = useMemo(
         () => customExercises.filter(ex => !ex.categoryId || ex.categoryId === 'custom'),
@@ -393,6 +409,34 @@ export function Dashboard() {
                 dailyGoal={dailyGoal} currentCount={currentCount} isExerciseDone={isExerciseDone}
                 dayNumber={dayNumber} today={today}
             />
+
+            {newYearCeremony && (
+                <Suspense fallback={null}>
+                    <NewYearTransition
+                        open={true}
+                        fromYear={newYearCeremony.fromYear}
+                        toYear={newYearCeremony.toYear}
+                        previousDayNumber={newYearCeremony.previousDayNumber}
+                        preservedStreak={newYearCeremony.preservedStreak}
+                        archivedReps={newYearCeremony.archive?.summary?.globalTotalReps || 0}
+                        isPreview={newYearCeremony.isPreview}
+                        lowPerformance={settings?.performanceMode === 'low'}
+                        onOpenWrapped={handleOpenWrappedFromCeremony}
+                        onContinue={handleCloseCeremony}
+                    />
+                </Suspense>
+            )}
+
+            {wrappedArchive && (
+                <Suspense fallback={null}>
+                    <WrappedOverlay
+                        open={true}
+                        archive={wrappedArchive}
+                        userName={settings?.leaderboardPseudo || auth?.user?.displayName || ''}
+                        onClose={handleCloseWrapped}
+                    />
+                </Suspense>
+            )}
         </>
     );
 }

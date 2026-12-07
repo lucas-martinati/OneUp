@@ -1,6 +1,7 @@
 import { ref, get } from 'firebase/database';
 import { getDatabaseInstance, initializeFirebase } from './firebase';
 import { paths } from '@shared/dbSchema.js';
+import { getYearFromDateStr } from '@shared/yearArchive.js';
 import i18n from '../i18n';
 
 // NOTE: publishToLeaderboard has been removed.
@@ -17,26 +18,35 @@ export async function loadLeaderboard() {
   if (!snapshot.exists()) return [];
 
   const data = snapshot.val();
+  const currentYear = new Date().getFullYear();
   const entries = Object.entries(data)
     .filter(([, entry]) => entry.isPublic !== false)
-    .map(([uid, entry]) => ({
-      uid,
-      pseudo: entry.pseudo || i18n.t('common.anonymous'),
-      photoURL: entry.photoURL || null,
-      totalReps: entry.totalReps || 0,
-      weightsTotalReps: entry.weightsTotalReps || 0,
-      exerciseReps: entry.exerciseReps || {},
-      lastActiveDay: entry.lastActiveDay || null,
-      currentStreak: entry.currentStreak || 0,
-      streakLevel: entry.streakLevel || 0,
-      lastUpdated: entry.lastUpdated || null,
-      isSupporter: !!entry.isSupporter,
-      isPro: !!entry.isPro,
-      isPerfectToday: !!entry.isPerfectToday,
-      shieldGreen: !!entry.shieldGreen,
-      shieldOrange: !!entry.shieldOrange,
-      shieldDate: entry.shieldDate || null
-    }));
+    .map(([uid, entry]) => {
+      const entrySeasonYear = Number.isFinite(entry.seasonYear)
+        ? entry.seasonYear
+        : getYearFromDateStr(entry.lastActiveDay);
+      const isPreviousSeason = entrySeasonYear !== null && entrySeasonYear < currentYear;
+
+      return {
+        uid,
+        pseudo: entry.pseudo || i18n.t('common.anonymous'),
+        photoURL: entry.photoURL || null,
+        totalReps: isPreviousSeason ? 0 : (entry.totalReps || 0),
+        weightsTotalReps: isPreviousSeason ? 0 : (entry.weightsTotalReps || 0),
+        exerciseReps: isPreviousSeason ? {} : (entry.exerciseReps || {}),
+        lastActiveDay: entry.lastActiveDay || null,
+        currentStreak: entry.currentStreak || 0,
+        streakLevel: entry.streakLevel || 0,
+        lastUpdated: entry.lastUpdated || null,
+        seasonYear: entry.seasonYear || null,
+        isSupporter: !!entry.isSupporter,
+        isPro: !!entry.isPro,
+        isPerfectToday: isPreviousSeason ? false : !!entry.isPerfectToday,
+        shieldGreen: !!entry.shieldGreen,
+        shieldOrange: !!entry.shieldOrange,
+        shieldDate: entry.shieldDate || null
+      };
+    });
 
   entries.sort((a, b) => b.totalReps - a.totalReps);
   return entries;

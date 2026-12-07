@@ -5,6 +5,7 @@ import { UI_ICONS, DynamicIcon } from '@utils/icons';
 import { getProgressGoal, getEntryLevel } from '@shared/exerciseLevels.js';
 import { LevelProgress } from '@components/ui/LevelProgress';
 import { parseTimestamp } from '@shared/dateUtils';
+import { getDaysInYear, getYearFromDateStr } from '@shared/yearArchive.js';
 import { formatTime } from '@utils/formatters';
 import { isPerfectDay } from '@utils/statUtils';
 import { getExerciseLabel } from '@utils/exerciseLabel';
@@ -25,7 +26,8 @@ export const CategoryProgressView = React.memo(({
     const currentCount = safeSelectedExercise ? getExerciseCount(today, safeSelectedExercise.id) : 0;
     const isExerciseDone = safeSelectedExercise ? (completions[today]?.[safeSelectedExercise.id]?.isCompleted || currentCount >= dailyGoal) : false;
 
-    const progress = Math.min((dayNumber / 365) * 100, 100);
+    const daysInYear = getDaysInYear(getYearFromDateStr(today) || new Date().getFullYear());
+    const progress = Math.min((dayNumber / daysInYear) * 100, 100);
     const isDayPerfect = isPerfectDay(completions[today], exercisesList);
 
 

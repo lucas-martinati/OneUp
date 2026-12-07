@@ -164,6 +164,10 @@
       "level_five_week": {
         "title": "A solid week",
         "desc": "Maintain a global streak at level 5 or above for 7 training days."
+      },
+      "season_veteran": {
+        "title": "Season Veteran",
+        "desc": "Crossed into a new year on OneUp and archived a completed season."
       }
     },
     "badgesUnlocked": "Badges Unlocked",
@@ -766,7 +770,10 @@
     "selectAll": "Select all",
     "deselectAll": "Deselect all",
     "daysOfEffort_one": "{{count}} day of effort",
-    "daysOfEffort_other": "{{count}} days of effort"
+    "daysOfEffort_other": "{{count}} days of effort",
+    "archiveLabel": "Archive",
+    "replayWrappedTitle": "Replay {{year}} Wrapped",
+    "replayWrappedSub": "Your animated year-in-review and share card"
   },
   "store": {
     "historyDesc": "OneUp Transaction",
@@ -1069,6 +1076,126 @@
       "synced": "Synced with phone",
       "home": "Home",
       "noRoutines": "Save routines on your phone"
+    }
+  },
+  "newYear": {
+    "happyNewYear": "Happy New Year {{year}}!",
+    "previewBadge": "Preview",
+    "skip": "Skip",
+    "newSeasonLabel": "New season {{year}}",
+    "closingYearLabel": "Closing {{year}}",
+    "closingSubtitle": "Sealing your {{year}} journey into your permanent archive…",
+    "welcomeSubtitle": "Your {{fromYear}} score is safely archived. The counter resets to Day 1 for {{toYear}}!",
+    "chipArchivedReps": "{{count}} reps archived ({{year}})",
+    "chipArchived": "{{year}} season archived",
+    "chipStreakPreserved": "{{count}}-day streak preserved",
+    "chipVeteranUnlocked": "Veteran badge unlocked",
+    "openWrappedCta": "Discover my {{year}} Wrapped",
+    "startDayOne": "Start Day 1 ({{year}})"
+  },
+  "wrapped": {
+    "shareText": "My OneUp Wrapped {{year}}: {{reps}} total reps!",
+    "sharedSuccess": "Card shared!",
+    "downloadedSuccess": "Image saved!",
+    "shareError": "Could not generate card.",
+    "saveImage": "Save image",
+    "letsGoNextYear": "Let’s crush {{year}}",
+    "weekdays": [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday"
+    ],
+    "intro": {
+      "kicker": "{{year}} Recap",
+      "title": "Active days in {{year}}",
+      "subtitle": "{{days}} active days out of {{total}} ({{rate}}% of the year).",
+      "firstDay": "First active day: {{date}}"
+    },
+    "volume": {
+      "kicker": "Total volume",
+      "title": "Reps completed",
+      "avgPerDay": "Averaging {{count}} reps per active day"
+    },
+    "champion": {
+      "kicker": "Your MVP exercise",
+      "subtitle": "{{reps}} reps across {{days}} active days"
+    },
+    "records": {
+      "kicker": "Your peaks",
+      "title": "Streaks & records",
+      "maxStreak": "Best streak",
+      "perfectDays": "Perfect days",
+      "bestDay": "Best single day: {{date}} ({{reps}} reps)"
+    },
+    "rhythm": {
+      "kicker": "Your {{year}} rhythm",
+      "peakTitle": "{{month}} on top",
+      "fallbackTitle": "Month by month",
+      "peakDesc": "{{month}} was your strongest month with {{days}} completed days."
+    },
+    "levels": {
+      "kicker": "Mastery",
+      "title": "Levels earned",
+      "subtitle": "Including {{perfect}} goals completed at Level 10."
+    },
+    "cardio": {
+      "kicker": "Endurance & strength",
+      "title": "Beyond limits",
+      "sessions": "{{count}} cardio sessions",
+      "heaviestLift": "Heaviest lift"
+    },
+    "archetype": {
+      "label": "Your athlete archetype",
+      "favSlot": "Favorite time: {{slot}}",
+      "favDay": "Top day: {{day}}"
+    },
+    "archetypes": {
+      "perfectionist": {
+        "title": "The Perfectionist",
+        "desc": "You don’t just show up — you chase Level 10 and perfect days."
+      },
+      "metronome": {
+        "title": "The Metronome",
+        "desc": "Unshakable consistency. Day after day, discipline is your superpower."
+      },
+      "volume_titan": {
+        "title": "The Volume Titan",
+        "desc": "Monumental reps stacked all year long. Pure relentless output."
+      },
+      "horizon_runner": {
+        "title": "The Horizon Runner",
+        "desc": "Always moving forward — miles and kilometers fall behind you."
+      },
+      "night_owl": {
+        "title": "The Night Owl",
+        "desc": "When the world winds down, you lock in. The evening belongs to you."
+      },
+      "dawn_blade": {
+        "title": "The Dawn Blade",
+        "desc": "You win the day early, long before everyone else wakes up."
+      },
+      "polyvalent": {
+        "title": "The All-Rounder",
+        "desc": "No muscle left behind — you conquered the full exercise lineup."
+      },
+      "weekend_warrior": {
+        "title": "The Weekend Warrior",
+        "desc": "When the weekend hits, you bring maximum energy."
+      },
+      "rising_spark": {
+        "title": "The Rising Spark",
+        "desc": "You lit the fuse this year. The best chapter is just getting started."
+      }
+    },
+    "shareCard": {
+      "totalVolume": "Total reps",
+      "activeDays": "Active days",
+      "bestStreak": "Best streak",
+      "perfectDays": "Perfect days"
     }
   }
 }

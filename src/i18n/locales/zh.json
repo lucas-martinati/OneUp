@@ -164,6 +164,10 @@
       "level_five_week": {
         "title": "扎实的一周",
         "desc": "连续7个训练日保持总连续记录第5级或以上。"
+      },
+      "season_veteran": {
+        "title": "赛季老将",
+        "desc": "在 OneUp 跨越新年并封存了完整赛季。"
       }
     },
     "badgesUnlocked": "已解锁徽章",
@@ -751,7 +755,10 @@
     "selectAll": "全选",
     "deselectAll": "取消全选",
     "daysOfEffort_one": "{{count}}天努力",
-    "daysOfEffort_other": "{{count}}天努力"
+    "daysOfEffort_other": "{{count}}天努力",
+    "archiveLabel": "存档",
+    "replayWrappedTitle": "重温 {{year}} 年度回顾",
+    "replayWrappedSub": "专属动态年终总结与分享卡片"
   },
   "store": {
     "historyDesc": "OneUp 交易",
@@ -1069,6 +1076,126 @@
       "synced": "已同步",
       "home": "主页",
       "noRoutines": "请在手机端创建训练计划"
+    }
+  },
+  "newYear": {
+    "happyNewYear": "{{year}} 新年快乐！",
+    "previewBadge": "预览",
+    "skip": "跳过",
+    "newSeasonLabel": "{{year}} 新赛季",
+    "closingYearLabel": "{{year}} 赛季收官",
+    "closingSubtitle": "正在永久封存你的 {{year}} 年度记录…",
+    "welcomeSubtitle": "你的 {{fromYear}} 成绩已安全存档，{{toYear}} 从第 1 天重新出发！",
+    "chipArchivedReps": "已存档 {{count}} 次 ({{year}})",
+    "chipArchived": "{{year}} 赛季已存档",
+    "chipStreakPreserved": "已保留 {{count}} 天连续打卡",
+    "chipVeteranUnlocked": "已解锁赛季老将徽章",
+    "openWrappedCta": "开启我的 {{year}} 年度回顾",
+    "startDayOne": "开始第 1 天 ({{year}})"
+  },
+  "wrapped": {
+    "shareText": "我的 OneUp {{year}} 年度回顾：累计完成 {{reps}} 次！",
+    "sharedSuccess": "卡片已分享！",
+    "downloadedSuccess": "图片已保存！",
+    "shareError": "无法生成卡片。",
+    "saveImage": "保存图片",
+    "letsGoNextYear": "冲刺 {{year}}",
+    "weekdays": [
+      "星期日",
+      "星期一",
+      "星期二",
+      "星期三",
+      "星期四",
+      "星期五",
+      "星期六"
+    ],
+    "intro": {
+      "kicker": "{{year}} 年度总结",
+      "title": "{{year}} 活跃天数",
+      "subtitle": "全年 {{total}} 天中活跃 {{days}} 天（占比 {{rate}}%）。",
+      "firstDay": "首次打卡：{{date}}"
+    },
+    "volume": {
+      "kicker": "总训练量",
+      "title": "累计完成次数",
+      "avgPerDay": "每个活跃日平均 {{count}} 次"
+    },
+    "champion": {
+      "kicker": "年度王牌动作",
+      "subtitle": "{{days}} 个活跃日累计 {{reps}} 次"
+    },
+    "records": {
+      "kicker": "年度巅峰",
+      "title": "连胜与纪录",
+      "maxStreak": "最长连续",
+      "perfectDays": "完美打卡日",
+      "bestDay": "单日纪录：{{date}}（{{reps}} 次）"
+    },
+    "rhythm": {
+      "kicker": "{{year}} 训练节奏",
+      "peakTitle": "{{month}} 登顶巅峰",
+      "fallbackTitle": "月度表现",
+      "peakDesc": "{{month}} 是你最强劲的月份，共完成 {{days}} 天。"
+    },
+    "levels": {
+      "kicker": "进阶掌控",
+      "title": "累计获得等级",
+      "subtitle": "其中 {{perfect}} 项达到 10 级满级。"
+    },
+    "cardio": {
+      "kicker": "耐力与力量",
+      "title": "突破极限",
+      "sessions": "{{count}} 次有氧训练",
+      "heaviestLift": "最大负重"
+    },
+    "archetype": {
+      "label": "你的运动人格",
+      "favSlot": "偏爱时段：{{slot}}",
+      "favDay": "最强星期：{{day}}"
+    },
+    "archetypes": {
+      "perfectionist": {
+        "title": "完美主义者",
+        "desc": "不止步于完成，你始终追求 10 级与完美打卡日。"
+      },
+      "metronome": {
+        "title": "自律节拍器",
+        "desc": "稳如磐石的坚持，日复一日的自律是你的超能力。"
+      },
+      "volume_titan": {
+        "title": "容量泰坦",
+        "desc": "全年堆积起震撼人心的训练总量。"
+      },
+      "horizon_runner": {
+        "title": "地平线跑者",
+        "desc": "脚步不停，公里数在你身后不断延伸。"
+      },
+      "night_owl": {
+        "title": "暗夜猫头鹰",
+        "desc": "当世界安静下来，你才真正进入状态。"
+      },
+      "dawn_blade": {
+        "title": "破晓之刃",
+        "desc": "清晨出发，在别人醒来前就赢得这一天。"
+      },
+      "polyvalent": {
+        "title": "全能战士",
+        "desc": "全面发展，掌控全部训练动作。"
+      },
+      "weekend_warrior": {
+        "title": "周末战神",
+        "desc": "每到周末便全力以赴，刷新数据。"
+      },
+      "rising_spark": {
+        "title": "新星火花",
+        "desc": "今年你点燃了火焰，更精彩的篇章正要开启。"
+      }
+    },
+    "shareCard": {
+      "totalVolume": "总完成次数",
+      "activeDays": "活跃天数",
+      "bestStreak": "最长连续",
+      "perfectDays": "完美天数"
     }
   }
 }

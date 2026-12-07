@@ -24,9 +24,10 @@ export function useDashboardState() {
         const handleDayChange = () => {
             const currentDateStr = getLocalDateStr(new Date());
             if (currentDateStr !== today) {
+                const isYearBoundary = currentDateStr.slice(0, 4) !== today.slice(0, 4);
                 const previousDayNumber = getDayNumber(today);
                 const newDayNumber = getDayNumber(currentDateStr);
-                if (newDayNumber > previousDayNumber) {
+                if (!isYearBoundary && newDayNumber > previousDayNumber) {
                     setPrevDayNumber(previousDayNumber);
                     setIsCounterTransitioning(true);
                     setShowDayConfetti(true);

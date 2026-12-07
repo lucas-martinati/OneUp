@@ -48,12 +48,12 @@ export const useComputedStatsStore = create((set) => ({
      * Recompute stats from inputs.
      * Called by the single ComputedStatsSynchronizer component.
      */
-    recompute: (completions, settings, getDayNumber, customExercises, hasShared, achievements, getConfig, userStartDate, frozenDays) => {
+    recompute: (completions, settings, getDayNumber, customExercises, hasShared, achievements, getConfig, userStartDate, frozenDays, options = null) => {
         const allExercises = [...EXERCISES, ...WEIGHT_EXERCISES, ...CARDIO_EXERCISES, ...(customExercises || [])];
         const result = computeAllStats(
             completions, settings, getDayNumber,
             allExercises, hasShared, achievements,
-            getConfig, userStartDate, frozenDays
+            getConfig, userStartDate, frozenDays, null, options
         );
         set({ stats: result });
     },

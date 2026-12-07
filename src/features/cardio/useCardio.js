@@ -122,6 +122,7 @@ export function useCardio() {
     let cycling = 0;
     for (const [dateStr, day] of Object.entries(completions)) {
       if (!day || typeof day !== 'object') continue;
+      if (startDate && dateStr < startDate) continue;
       for (const mode of ['running', 'cycling']) {
         const comp = day[mode];
         const weekNum = getCurrentWeekNumber(startDate, dateStr);

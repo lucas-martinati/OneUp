@@ -43,9 +43,13 @@ export const DB_SCHEMA = {
       shieldDate: LEAF,
       isPro: LEAF,
       isSupporter: LEAF,
+      seasonYear: LEAF,
       lastUpdated: LEAF,
     },
   },
+
+  // Frozen end-of-year leaderboard snapshots keyed by year (e.g. "2026").
+  leaderboardArchives: { $: LEAF },
 
   // Detail-view-only payload, written with `.set()` by the Cloud Functions.
   publicProfiles: {
@@ -94,12 +98,14 @@ export const DB_SCHEMA = {
       routines: LEAF,              // array
       programCompletions: LEAF,    // programId -> { ... }
       cardioSessions: LEAF,        // sessionId -> { …, gpsTrack[] }
+      yearArchives: LEAF,          // year -> frozen annual summary & wrapped snapshot
       progress: {
         progressVersion: LEAF,      // versioned daily level migration
         completions: LEAF,         // date -> { exId -> { count, isCompleted, … } }
         sessionHistory: LEAF,      // array
         startDate: LEAF,
         userStartDate: LEAF,
+        originalStartDate: LEAF,   // first challenge start date preserved across year resets
         isSetup: LEAF,
         hasShared: LEAF,
         frozenDays: LEAF,          // date -> true (Streak Freeze protected days)
@@ -131,6 +137,8 @@ export const paths = {
   // ── Top-level, socially-readable nodes ──────────────────────────────────
   leaderboard:            ()              => 'leaderboard',
   leaderboardEntry:       (uid)           => `leaderboard/${uid}`,
+  leaderboardArchives:    ()              => 'leaderboardArchives',
+  leaderboardArchive:     (year)          => `leaderboardArchives/${year}`,
   publicProfiles:         ()              => 'publicProfiles',
   publicProfile:          (uid)           => `publicProfiles/${uid}`,
 
@@ -164,6 +172,8 @@ export const paths = {
   userProgramCompletion:  (uid, programId)=> `users/${uid}/programCompletions/${programId}`,
   userCardioSessions:     (uid)           => `users/${uid}/cardioSessions`,
   userCardioSession:      (uid, id)       => `users/${uid}/cardioSessions/${id}`,
+  userYearArchives:       (uid)           => `users/${uid}/yearArchives`,
+  userYearArchive:        (uid, year)     => `users/${uid}/yearArchives/${year}`,
   userProgress:           (uid)           => `users/${uid}/progress`,
   userSessionHistory:     (uid)           => `users/${uid}/progress/sessionHistory`,
 };

@@ -67,6 +67,7 @@ export const BADGE_RULES = [
   // ── Social (manual — unlocked only via the achievements node) ───────
   { id: 'first_share',          test: () => false },
   { id: 'white_hat',            test: () => false },
+  { id: 'season_veteran',       test: s => !!s.hasArchivedSeason },
 
   // ── Secrets ────────────────────────────────────────────────────────
   { id: 'ghost',                test: s => s.ghostWorkout },

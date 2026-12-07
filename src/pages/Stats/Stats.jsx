@@ -1,5 +1,5 @@
-import React, { useState, useCallback, useRef, useDeferredValue, Suspense, lazy } from 'react';
-import { Award } from '@utils/icons';
+import React, { useState, useCallback, useRef, useDeferredValue, useMemo, Suspense, lazy } from 'react';
+import { Award, Sparkles, History } from '@utils/icons';
 import { Button, ModalHeader, ModalContainer } from '@components/ui';
 import { SegmentedControl } from '@components/ui/SegmentedControl';
 import { useTranslation } from 'react-i18next';
@@ -14,11 +14,14 @@ import { SharePanel } from '@features/share/components/SharePanel';
 import { useProgressStore } from '@store/useProgressStore';
 import { useSettingsStore } from '@store/useSettingsStore';
 import { useComputedStatsFromStore } from '@hooks/useComputedStatsFromStore';
+import { useAuth } from '@contexts/AuthContext';
 import { useSubscription } from '@contexts/SubscriptionContext';
 import { useSwipe } from '@hooks/useSwipe';
 import { useExercises } from '@contexts/ExercisesContext';
 import { useCardio } from '@features/cardio/useCardio';
 import { CATEGORIES, buildFullCategoryOrder, buildFullCategoryColors, isUserCategory } from '@config/categories';
+import { getArchivedYears, getDayOfYear, getYearFromDateStr } from '@shared/yearArchive.js';
+import { hasRawCompletionsForYear, hydrateStatsFromArchive } from '@features/newYear';
 import { StatsFilters } from './components/StatsFilters';
 import { StatsOverviewCards } from './components/StatsOverviewCards';
 import { StatsHighlights } from './components/StatsHighlights';
@@ -35,11 +38,15 @@ const WeightEvolutionChart = lazy(() => import('./components/WeightEvolutionChar
 const LevelEvolutionChart = lazy(() => import('./components/LevelEvolutionChart'));
 const CardioStatsPanel = lazy(() => import('@features/cardio/CardioStatsPanel').then(m => ({ default: m.CardioStatsPanel })));
 const SessionDetailModal = lazy(() => import('@features/share/components/SessionDetailModal').then(m => ({ default: m.SessionDetailModal })));
+const WrappedOverlay = lazy(() => import('@features/newYear/components/WrappedOverlay').then(m => ({ default: m.WrappedOverlay })));
 
 export function Stats({ initialCategory, onClose, onOpenAchievements, onOpenStore }) {
 
     // ── Store consumption ──
+    const auth = useAuth();
     const completions = useProgressStore(s => s.completions);
+    const startDate = useProgressStore(s => s.startDate);
+    const yearArchives = useProgressStore(s => s.yearArchives);
     const getDayNumber = useProgressStore(s => s.getDayNumber);
     const settings = useSettingsStore(s => s.settings);
     const globalStats = useComputedStatsFromStore();
@@ -51,6 +58,21 @@ export function Stats({ initialCategory, onClose, onOpenAchievements, onOpenStor
     const fullCategoryColors = buildFullCategoryColors(customCategories);
     const { getConfig } = useExerciseConfig();
     const { t } = useTranslation();
+
+    const currentSeasonYear = getYearFromDateStr(startDate) || new Date().getFullYear();
+    const archivedYears = useMemo(() => getArchivedYears(yearArchives), [yearArchives]);
+    const availableYears = useMemo(
+        () => [currentSeasonYear, ...archivedYears.filter(y => y !== currentSeasonYear)],
+        [currentSeasonYear, archivedYears]
+    );
+
+    const [selectedYear, setSelectedYear] = useState(currentSeasonYear);
+    const [wrappedArchiveToShow, setWrappedArchiveToShow] = useState(null);
+    const isViewingArchive = selectedYear !== currentSeasonYear;
+    const activeArchive = yearArchives?.[String(selectedYear)] || null;
+    const latestArchiveYear = archivedYears[0] || null;
+    const latestArchive = latestArchiveYear ? yearArchives?.[String(latestArchiveYear)] : null;
+
     const [activeTab, setActiveTab] = useState('overview');
     const [selectedSession, setSelectedSession] = useState(null);
     const [activeCategories, setActiveCategories] = useState(() => {
@@ -73,7 +95,25 @@ export function Stats({ initialCategory, onClose, onOpenAchievements, onOpenStor
     const hasCardio = activeCategories.includes('cardio');
     const onlyCardio = hasCardio && activeCategories.length === 1;
     const cardioData = useCardio();
-    const cardioKm = onlyCardio ? cardioData.allSessions.reduce((sum, s) => sum + (s.distance || 0), 0) / 1000 : null;
+    const yearCardioSessions = useMemo(() => {
+        const prefix = `${selectedYear}-`;
+        return (cardioData.allSessions || []).filter(s => {
+            const d = s.date || (s.startTime ? new Date(s.startTime).toISOString().slice(0, 10) : '');
+            return d.startsWith(prefix);
+        });
+    }, [cardioData.allSessions, selectedYear]);
+    let cardioKm = null;
+    if (onlyCardio) {
+        if (yearCardioSessions.length > 0) {
+            cardioKm = yearCardioSessions.reduce((sum, s) => sum + (s.distance || 0), 0) / 1000;
+        } else {
+            cardioKm = isViewingArchive ? (activeArchive?.summary?.cardioKm || 0) : 0;
+        }
+    }
+    let cardioSessionsCount = yearCardioSessions.length;
+    if (cardioSessionsCount === 0 && isViewingArchive) {
+        cardioSessionsCount = activeArchive?.summary?.cardioSessionsCount || 0;
+    }
 
     const handleClose = useCallback(() => {
         if (isClosingRef.current) return;
@@ -101,6 +141,10 @@ export function Stats({ initialCategory, onClose, onOpenAchievements, onOpenStor
 
     // Handle back button
     useBackHandler(() => {
+        if (wrappedArchiveToShow) {
+            setWrappedArchiveToShow(null);
+            return true;
+        }
         if (selectedSession) {
             setSelectedSession(null);
             return true;
@@ -132,9 +176,39 @@ export function Stats({ initialCategory, onClose, onOpenAchievements, onOpenStor
     const frozenDays = useProgressStore(s => s.frozenDays);
 
     const computedStats = React.useMemo(() => {
-        if (canAccessFeature(FEATURES.MERGED_STATS, { isPro: hasProAccess }) && deferredCategories.length === 4) return globalStats;
-        return computeAllStats(completions, settings, getDayNumber, exercises, false, {}, getConfig, userStartDate, frozenDays);
-    }, [deferredCategories, completions, settings, getDayNumber, exercises, globalStats, hasProAccess, getConfig, userStartDate, frozenDays]);
+        if (!isViewingArchive && canAccessFeature(FEATURES.MERGED_STATS, { isPro: hasProAccess }) && deferredCategories.length === 4) {
+            return globalStats;
+        }
+        if (isViewingArchive && activeArchive && !hasRawCompletionsForYear(completions, selectedYear)) {
+            return hydrateStatsFromArchive(activeArchive, exercises);
+        }
+        const dayNumFn = isViewingArchive ? getDayOfYear : getDayNumber;
+        return computeAllStats(
+            completions,
+            settings,
+            dayNumFn,
+            exercises,
+            false,
+            {},
+            getConfig,
+            isViewingArchive ? (activeArchive?.userStartDate || `${selectedYear}-01-01`) : userStartDate,
+            frozenDays,
+            null,
+            { seasonYear: selectedYear, isArchiveView: isViewingArchive, yearArchives }
+        );
+    }, [
+        isViewingArchive, activeArchive, selectedYear, deferredCategories, completions, settings,
+        getDayNumber, exercises, globalStats, hasProAccess, getConfig, userStartDate, frozenDays, yearArchives
+    ]);
+
+    const yearScopedCompletions = useMemo(() => {
+        const prefix = `${selectedYear}-`;
+        const filtered = {};
+        for (const [dateStr, val] of Object.entries(completions || {})) {
+            if (dateStr.startsWith(prefix)) filtered[dateStr] = val;
+        }
+        return filtered;
+    }, [completions, selectedYear]);
 
     // All values come from computedStats
     const {
@@ -219,6 +293,24 @@ export function Stats({ initialCategory, onClose, onOpenAchievements, onOpenStor
                 {/* ── Header ──────────────────────────────────────────────── */}
                 <ModalHeader title={t('stats.title')} onClose={onClose} actions={achievementsButton} />
 
+                {/* ── Season / Archive Year Selector ─────────────────────── */}
+                {availableYears.length > 1 && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <SegmentedControl
+                            options={availableYears.map((yr) => ({
+                                id: String(yr),
+                                label: yr === currentSeasonYear ? String(yr) : `${yr} · ${t('stats.archiveLabel')}`,
+                                activeBg: yr === currentSeasonYear ? undefined : 'linear-gradient(135deg, #fbbf24, #f59e0b)',
+                                activeColor: yr === currentSeasonYear ? undefined : '#0f1120',
+                            }))}
+                            value={String(selectedYear)}
+                            onChange={(val) => setSelectedYear(Number(val))}
+                            variant="tabs"
+                            style={{ width: '100%' }}
+                        />
+                    </div>
+                )}
+
                 <StatsFilters
                     showFilters={showFilters} setShowFilters={setShowFilters}
                     activeCategories={activeCategories} setActiveCategories={setActiveCategories}
@@ -245,12 +337,46 @@ export function Stats({ initialCategory, onClose, onOpenAchievements, onOpenStor
                 {/* ── Tab: Overview ─────────────────────────────────────── */}
                 {activeTab === 'overview' && (
                     <div className="section-stack">
-                        <AchievementsShowcase stats={globalStats} onOpen={onOpenAchievements} />
+                        {(isViewingArchive ? activeArchive : latestArchive) && (
+                            <button
+                                type="button"
+                                onClick={() => setWrappedArchiveToShow(isViewingArchive ? activeArchive : latestArchive)}
+                                style={{
+                                    width: '100%',
+                                    padding: '12px 16px',
+                                    borderRadius: 'var(--radius-lg)',
+                                    border: '1px solid rgba(251, 191, 36, 0.42)',
+                                    background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.08))',
+                                    color: '#fef08a',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '10px',
+                                    cursor: 'pointer',
+                                    textAlign: 'left',
+                                }}
+                            >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                                    {isViewingArchive ? <History size={18} color="#fbbf24" /> : <Sparkles size={18} color="#fbbf24" />}
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                        <span style={{ fontSize: '0.88rem', fontWeight: '800', color: '#fff' }}>
+                                            {t('stats.replayWrappedTitle', { year: isViewingArchive ? selectedYear : latestArchiveYear })}
+                                        </span>
+                                        <span style={{ fontSize: '0.72rem', color: 'rgba(254, 240, 138, 0.85)' }}>
+                                            {t('stats.replayWrappedSub')}
+                                        </span>
+                                    </div>
+                                </div>
+                                <Sparkles size={16} color="#fbbf24" style={{ flexShrink: 0 }} />
+                            </button>
+                        )}
+
+                        {!isViewingArchive && <AchievementsShowcase stats={globalStats} onOpen={onOpenAchievements} />}
 
                         <StatsOverviewCards
                             streakLevel={computedStats.streakLevel}
                             levelStreaks={computedStats.levelStreaks}
-                            onlyCardio={onlyCardio} cardioKm={cardioKm} cardioSessionsCount={cardioData.allSessions.length}
+                            onlyCardio={onlyCardio} cardioKm={cardioKm} cardioSessionsCount={cardioSessionsCount}
                             globalTotalReps={globalTotalReps} exercisesCount={exercises?.length || 0} totalDays={totalDays}
                             displayStreak={displayStreak} streakActive={streakActive} maxStreak={maxStreak} successRate={successRate}
                             totalExerciseCompletions={totalExerciseCompletions} perfectDays={perfectDays}
@@ -309,14 +435,14 @@ export function Stats({ initialCategory, onClose, onOpenAchievements, onOpenStor
                                     title={t('weight.title')}
                                     t={t}
                                     getConfig={getConfig}
-                                    completions={completions}
+                                    completions={yearScopedCompletions}
                                 />
                             )}
                             <LevelEvolutionChart
                                 weekStartDay={settings.weekStartDay || 'monday'}
                                 title={t('stats.levelEvolution')}
                                 t={t}
-                                completions={completions}
+                                completions={yearScopedCompletions}
                                 exercises={exercises}
                             />
                             <RadarChartPanel
@@ -345,7 +471,7 @@ export function Stats({ initialCategory, onClose, onOpenAchievements, onOpenStor
                             enrichedExerciseStats={enrichedExerciseStats}
                             fullCategoryOrder={fullCategoryOrder} fullCategoryColors={fullCategoryColors}
                             customCategories={customCategories}
-                            hasCardio={hasCardio} cardioSessions={cardioData.allSessions}
+                            hasCardio={hasCardio} cardioSessions={yearCardioSessions}
                             settings={settings}
                         />
 
@@ -370,6 +496,14 @@ export function Stats({ initialCategory, onClose, onOpenAchievements, onOpenStor
                     onNameChange={handleSessionNameChange}
                     stats={globalStats}
                     isPro={hasProAccess}
+                />
+            )}
+            {wrappedArchiveToShow && (
+                <WrappedOverlay
+                    open={true}
+                    archive={wrappedArchiveToShow}
+                    userName={settings?.leaderboardPseudo || auth?.user?.displayName || ''}
+                    onClose={() => setWrappedArchiveToShow(null)}
                 />
             )}
         </Suspense>

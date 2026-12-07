@@ -9,6 +9,7 @@ export function getDefaultState() {
   return {
     startDate: `${currentYear}-01-01`,
     userStartDate: `${currentYear}-01-01`,
+    originalStartDate: null,
     completions: {},
     wearReceipts: {},
     progressVersion: PROGRESS_VERSION,
@@ -21,7 +22,20 @@ export function getDefaultState() {
     frozenDays: {},
     streakFreezes: { count: 0, lastRefill: null },
     notes: {},
+    yearArchives: {},
   };
+}
+
+/** Sanitize persisted yearArchives map keyed by 4-digit year string. */
+function validateYearArchives(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [yearKey, archive] of Object.entries(raw)) {
+    if (/^\d{4}$/.test(yearKey) && archive && typeof archive === 'object' && !Array.isArray(archive)) {
+      out[yearKey] = archive;
+    }
+  }
+  return out;
 }
 
 /** Sanitize a persisted frozenDays map into `{ 'YYYY-MM-DD': true }`. */
@@ -113,6 +127,7 @@ export function validateProgressData(data) {
       typeof data.userStartDate === 'string'
         ? data.userStartDate
         : data.startDate || `${new Date().getFullYear()}-01-01`,
+    originalStartDate: typeof data.originalStartDate === 'string' ? data.originalStartDate : null,
     completions,
     wearReceipts: validateWearReceipts(data.wearReceipts),
     isSetup: typeof data.isSetup === 'boolean' ? data.isSetup : false,
@@ -129,6 +144,7 @@ export function validateProgressData(data) {
     frozenDays: validateFrozenDays(data.frozenDays),
     streakFreezes: validateStreakFreezes(data.streakFreezes),
     notes: typeof data.notes === 'object' && data.notes !== null ? data.notes : {},
+    yearArchives: validateYearArchives(data.yearArchives),
   });
 }
 

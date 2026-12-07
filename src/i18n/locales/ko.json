@@ -164,6 +164,10 @@
       "level_five_week": {
         "title": "탄탄한 한 주",
         "desc": "7일의 운동일 동안 전체 연속 기록을 레벨 5 이상으로 유지하세요."
+      },
+      "season_veteran": {
+        "title": "시즌 베테랑",
+        "desc": "OneUp에서 새해를 맞이하고 시즌을 보관했습니다."
       }
     },
     "badgesUnlocked": "배지 잠금 해제",
@@ -751,7 +755,10 @@
     "selectAll": "모두 선택",
     "deselectAll": "모두 해제",
     "daysOfEffort_one": "{{count}}일 노력",
-    "daysOfEffort_other": "{{count}}일의 노력"
+    "daysOfEffort_other": "{{count}}일의 노력",
+    "archiveLabel": "보관함",
+    "replayWrappedTitle": "{{year}} Wrapped 다시 보기",
+    "replayWrappedSub": "애니메이션 연간 리포트 및 공유 카드"
   },
   "store": {
     "historyDesc": "원업 거래",
@@ -1069,6 +1076,126 @@
       "synced": "동기화 완료",
       "home": "홈",
       "noRoutines": "휴대폰에서 루틴을 만드세요"
+    }
+  },
+  "newYear": {
+    "happyNewYear": "{{year}}년 새해 복 많이 받으세요!",
+    "previewBadge": "미리보기",
+    "skip": "건너뛰기",
+    "newSeasonLabel": "새 시즌 {{year}}",
+    "closingYearLabel": "{{year}}년 마무리",
+    "closingSubtitle": "{{year}}년의 여정을 영구 보관함에 저장하는 중…",
+    "welcomeSubtitle": "{{fromYear}}년 점수가 안전하게 보관되었습니다. {{toYear}}년 Day 1이 시작됩니다!",
+    "chipArchivedReps": "{{count}}회 보관됨 ({{year}})",
+    "chipArchived": "{{year}} 시즌 보관 완료",
+    "chipStreakPreserved": "{{count}}일 연속 스트릭 유지",
+    "chipVeteranUnlocked": "베테랑 배지 획득",
+    "openWrappedCta": "내 {{year}} Wrapped 보기",
+    "startDayOne": "Day 1 시작하기 ({{year}})"
+  },
+  "wrapped": {
+    "shareText": "나의 OneUp Wrapped {{year}}: 총 {{reps}}회 달성!",
+    "sharedSuccess": "카드가 공유되었습니다!",
+    "downloadedSuccess": "이미지가 저장되었습니다!",
+    "shareError": "카드를 생성하지 못했습니다.",
+    "saveImage": "저장",
+    "letsGoNextYear": "{{year}}년 출발!",
+    "weekdays": [
+      "일요일",
+      "월요일",
+      "화요일",
+      "수요일",
+      "목요일",
+      "금요일",
+      "토요일"
+    ],
+    "intro": {
+      "kicker": "{{year}} 연간 리포트",
+      "title": "{{year}}년 활동 일수",
+      "subtitle": "{{total}}일 중 {{days}}일 활동 (연간 {{rate}}%).",
+      "firstDay": "첫 활동일: {{date}}"
+    },
+    "volume": {
+      "kicker": "총 볼륨",
+      "title": "누적 반복 횟수",
+      "avgPerDay": "활동일당 평균 {{count}}회"
+    },
+    "champion": {
+      "kicker": "최고의 운동",
+      "subtitle": "{{days}}일 동안 {{reps}}회 완료"
+    },
+    "records": {
+      "kicker": "최고 기록",
+      "title": "스트릭 & 기록",
+      "maxStreak": "최장 스트릭",
+      "perfectDays": "퍼펙트 데이",
+      "bestDay": "최고의 하루: {{date}} ({{reps}}회)"
+    },
+    "rhythm": {
+      "kicker": "{{year}}년의 리듬",
+      "peakTitle": "{{month}} 최고 기록",
+      "fallbackTitle": "월별 활동",
+      "peakDesc": "{{month}}에 {{days}}일을 완료하며 가장 강력했습니다."
+    },
+    "levels": {
+      "kicker": "마스터리",
+      "title": "달성한 레벨",
+      "subtitle": "그중 레벨 10 완벽 달성 {{perfect}}회."
+    },
+    "cardio": {
+      "kicker": "지구력 & 근력",
+      "title": "한계 돌파",
+      "sessions": "유산소 {{count}}회",
+      "heaviestLift": "최대 중량"
+    },
+    "archetype": {
+      "label": "당신의 운동 유형",
+      "favSlot": "선호 시간대: {{slot}}",
+      "favDay": "최강 요일: {{day}}"
+    },
+    "archetypes": {
+      "perfectionist": {
+        "title": "완벽주의자",
+        "desc": "단순한 완료를 넘어 레벨 10과 퍼펙트 데이를 추구합니다."
+      },
+      "metronome": {
+        "title": "메트로놈",
+        "desc": "흔들림 없는 꾸준함. 매일의 규율이 당신의 초능력입니다."
+      },
+      "volume_titan": {
+        "title": "볼륨 타이탄",
+        "desc": "한 해 동안 압도적인 반복 횟수를 쌓아 올렸습니다."
+      },
+      "horizon_runner": {
+        "title": "지평선 러너",
+        "desc": "끊임없이 앞으로 나아가며 거리를 정복합니다."
+      },
+      "night_owl": {
+        "title": "올빼미형",
+        "desc": "세상이 조용해질 때 집중력이 폭발하는 밤의 운동가."
+      },
+      "dawn_blade": {
+        "title": "새벽의 강철",
+        "desc": "남들보다 일찍 아침에 하루의 승리를 챙깁니다."
+      },
+      "polyvalent": {
+        "title": "올라운더",
+        "desc": "모든 운동을 균형 있게 소화하는 만능 플레이어."
+      },
+      "weekend_warrior": {
+        "title": "주말의 전사",
+        "desc": "주말마다 최고의 에너지를 쏟아붓습니다."
+      },
+      "rising_spark": {
+        "title": "타오르는 불꽃",
+        "desc": "올해 불씨를 지폈습니다. 더 큰 도약이 기다립니다."
+      }
+    },
+    "shareCard": {
+      "totalVolume": "총 반복 횟수",
+      "activeDays": "활동 일수",
+      "bestStreak": "최장 연속",
+      "perfectDays": "퍼펙트 데이"
     }
   }
 }

@@ -13,6 +13,7 @@ import { DB_SCHEMA, LEAF, paths } from "./shared/dbSchema.js";
 import { normalizeFrozenDays, reconcileStreakFreezeState } from "./shared/streakFreeze.js";
 import { isDayDone, MAX_STREAK_WINDOW } from "./shared/dateUtils.js";
 import { computeAchievementStats } from "./shared/achievementStats.js";
+import { getArchivedLifetimeReps, getYearFromDateStr, hasArchivedSeason } from "./shared/yearArchive.js";
 
 // Initialize Firebase Admin SDK using Default Compute Service Account
 admin.initializeApp();
@@ -126,12 +127,13 @@ async function recomputeLeaderboardEntry(uid, progress, beforeProgress = null) {
   // Exercise weights live in `users/{uid}/exerciseWeights` (NOT in settings).
   // Cardio reps are goal-based (see the completions loop below) so raw
   // `users/{uid}/cardioSessions` distance never needs to be read here.
-  const [settingsSnap, purchaseSnap, existingSnap, achievementsSnap, weightsSnap] = await Promise.all([
+  const [settingsSnap, purchaseSnap, existingSnap, achievementsSnap, weightsSnap, archivesSnap] = await Promise.all([
     db.ref(paths.userSettings(uid)).once('value'),
     db.ref(paths.userPurchase(uid)).once('value'),
     db.ref(paths.leaderboardEntry(uid)).once('value'),
     db.ref(paths.userAchievements(uid)).once('value'),
     db.ref(paths.userExerciseWeights(uid)).once('value'),
+    db.ref(paths.userYearArchives(uid)).once('value'),
   ]);
 
   const settings = settingsSnap.val() || {};
@@ -139,6 +141,7 @@ async function recomputeLeaderboardEntry(uid, progress, beforeProgress = null) {
   const existing = existingSnap.val() || {};
   const achievements = achievementsSnap.val() || {};
   const exerciseWeights = weightsSnap.val() || {};
+  const yearArchives = archivesSnap.val() || {};
 
   // ── Get user auth info (displayName, photoURL) ─────────────────────────
   let userRecord = null;
@@ -261,9 +264,18 @@ async function recomputeLeaderboardEntry(uid, progress, beforeProgress = null) {
   }
 
   // ── Badge count — computed from stats (derived badges) + the manual flags
-  //    stored in the achievements node (first_share / white_hat) ────────────
+  //    stored in the achievements node (first_share / white_hat).
+  //    Lifetime volume includes archived past seasons so volume badges never regress. ──
+  const seasonYear = getYearFromDateStr(startDate) || serverNow.getUTCFullYear();
   const totalRepsAll = totalClassicReps + weightsTotalReps + cardioTotalReps;
-  const badgeStats = computeAchievementStats(completions, totalRepsAll, frozenDays, settings.weekStartDay || 'monday');
+  const lifetimeTotalReps = totalRepsAll + getArchivedLifetimeReps(yearArchives, seasonYear);
+  const badgeStats = computeAchievementStats(
+    completions,
+    lifetimeTotalReps,
+    frozenDays,
+    settings.weekStartDay || 'monday',
+    hasArchivedSeason(yearArchives)
+  );
   const badgeCount = BADGE_RULES.filter(b => isBadgeUnlocked(b.id, badgeStats, achievements)).length;
 
   // ── Determine pseudo and visibility ────────────────────────────────────
@@ -402,6 +414,7 @@ async function recomputeLeaderboardEntry(uid, progress, beforeProgress = null) {
     shieldDate,
     isPro: !!purchase.isPro,
     isSupporter: !!purchase.isSupporter,
+    seasonYear,
     lastUpdated: admin.database.ServerValue.TIMESTAMP,
   });
 
@@ -1053,5 +1066,87 @@ export const autoReconcileStreakFreezes = onSchedule("every hour", async () => {
     console.log(`[autoReconcileStreakFreezes] Successfully reconciled freezes for ${usersProcessed} users.`);
   } else {
     console.log(`[autoReconcileStreakFreezes] No users needed streak freeze reconciliation.`);
+  }
+});
+
+/**
+ * Snapshot the leaderboard into `leaderboardArchives/{year}` for end-of-year archival.
+ * Idempotent: skips if the archive already exists unless `force: true` is passed.
+ */
+async function snapshotLeaderboardForYear(targetYear, { force = false } = {}) {
+  const archiveRef = db.ref(paths.leaderboardArchive(targetYear));
+  if (!force) {
+    const existing = await archiveRef.once('value');
+    if (existing.exists()) {
+      return { archived: false, reason: 'already_exists', year: targetYear };
+    }
+  }
+
+  const lbSnap = await db.ref(paths.leaderboard()).once('value');
+  const entries = lbSnap.val() || {};
+  const seasonEntries = {};
+  let count = 0;
+
+  for (const [uid, entry] of Object.entries(entries)) {
+    if (!entry || typeof entry !== 'object') continue;
+    // Include entries that belong to targetYear (or legacy entries with no seasonYear).
+    if (entry.seasonYear && entry.seasonYear !== targetYear) continue;
+    seasonEntries[uid] = {
+      pseudo: entry.pseudo || 'Anonyme',
+      photoURL: entry.photoURL || null,
+      totalReps: entry.totalReps || 0,
+      weightsTotalReps: entry.weightsTotalReps || 0,
+      exerciseReps: entry.exerciseReps || {},
+      streakLevel: entry.streakLevel || 0,
+      currentStreak: entry.currentStreak || 0,
+      lastActiveDay: entry.lastActiveDay || null,
+      isPublic: entry.isPublic !== false,
+      isPro: !!entry.isPro,
+      isSupporter: !!entry.isSupporter,
+      seasonYear: targetYear,
+    };
+    count++;
+  }
+
+  await archiveRef.set({
+    year: targetYear,
+    archivedAt: new Date().toISOString(),
+    entries: seasonEntries,
+  });
+
+  return { archived: true, year: targetYear, count };
+}
+
+/**
+ * Runs automatically on January 1st at 00:05 UTC to seal the previous year's
+ * leaderboard into `leaderboardArchives/{prevYear}`.
+ */
+export const autoArchiveYearlyLeaderboard = onSchedule("5 0 1 1 *", async () => {
+  const prevYear = new Date().getUTCFullYear() - 1;
+  try {
+    const result = await snapshotLeaderboardForYear(prevYear);
+    console.log(`[autoArchiveYearlyLeaderboard] Result for ${prevYear}:`, result);
+  } catch (error) {
+    console.error(`[autoArchiveYearlyLeaderboard] Failed for ${prevYear}:`, error);
+  }
+});
+
+/**
+ * Manual admin endpoint to snapshot a leaderboard season into `leaderboardArchives/{year}`.
+ */
+export const archiveLeaderboardSeason = onRequest({ secrets: ["ADMIN_API_KEY"] }, async (req, res) => {
+  if (!checkAdminAuth(req, res, process.env.ADMIN_API_KEY)) return;
+  if (req.method !== 'POST') {
+    res.status(405).send('POST required');
+    return;
+  }
+  try {
+    const requestedYear = Number(req.body?.year) || (new Date().getUTCFullYear() - 1);
+    const force = req.body?.force === true;
+    const result = await snapshotLeaderboardForYear(requestedYear, { force });
+    res.status(200).json(result);
+  } catch (error) {
+    console.error('[archiveLeaderboardSeason] Failed:', error);
+    res.status(500).send('Leaderboard archive failed: ' + error.message);
   }
 });

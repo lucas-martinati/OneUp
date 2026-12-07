@@ -6,6 +6,7 @@ import { serverTimestamp } from '@utils/firebaseTimestamp';
 import { EXERCISES } from '@config/exercises';
 import { createLogger } from '@utils/logger';
 import { getLocalDateStr, parseLocalDate, isDayDoneFromCompletions } from '@shared/dateUtils';
+import { getDayOfYear, getYearFromDateStr } from '@shared/yearArchive.js';
 import { STORAGE_KEY_BASE, getDefaultState, parseProgressData, validateProgressData } from '@hooks/useProgressStorage';
 import { cloudSync } from '@services/cloudSync';
 import { reconcileStreakFreezeState } from '@shared/streakFreeze';
@@ -136,6 +137,7 @@ export const useProgressStore = create((set, get) => ({
   // ── State ────────────────────────────────────────────────────────────
   startDate: getDefaultState().startDate,
   userStartDate: getDefaultState().userStartDate,
+  originalStartDate: null,
   completions: {},
   wearReceipts: {},
   progressVersion: PROGRESS_VERSION,
@@ -145,11 +147,13 @@ export const useProgressStore = create((set, get) => ({
   frozenDays: {},
   streakFreezes: { count: 0, lastRefill: null },
   notes: getDefaultState().notes,
+  yearArchives: {},
   hasShared: false,
   lastCompletionChange: null,
   isStoreInitialized: false,
   _userId: null,
   _achievementsLoaded: false,
+  _yearArchivesLoaded: false,
   _isSaving: false,
   _saveChain: Promise.resolve(),
   _initRequestId: null,
@@ -169,6 +173,7 @@ export const useProgressStore = create((set, get) => ({
       lastCompletionChange: null,
       _userId: userId,
       _achievementsLoaded: false,
+      _yearArchivesLoaded: false,
       isStoreInitialized: false,
       _initRequestId: requestId,
     });
@@ -184,6 +189,7 @@ export const useProgressStore = create((set, get) => ({
     set({
       startDate: loaded.startDate,
       userStartDate: loaded.userStartDate || loaded.startDate,
+      originalStartDate: loaded.originalStartDate || null,
       completions: loaded.completions || {},
       wearReceipts: loaded.wearReceipts || {},
       progressVersion: loaded.progressVersion,
@@ -193,6 +199,7 @@ export const useProgressStore = create((set, get) => ({
       frozenDays: loaded.frozenDays || {},
       streakFreezes: loaded.streakFreezes || { count: 0, lastRefill: null },
       notes: loaded.notes || {},
+      yearArchives: loaded.yearArchives || {},
       hasShared: !!finalAch.first_share,
       lastCompletionChange: loaded.lastCompletionChange || null,
       isStoreInitialized: true,
@@ -200,7 +207,7 @@ export const useProgressStore = create((set, get) => ({
 
     get()._persist();
 
-    // Load achievements from cloud (async, non-blocking)
+    // Load achievements and year archives from cloud (async, non-blocking)
     if (userId) {
       cloudSync.loadAchievementsFromCloud(userId).then(cloudAch => {
         if (get()._initRequestId !== requestId) return;
@@ -228,6 +235,36 @@ export const useProgressStore = create((set, get) => ({
           set({ _achievementsLoaded: true });
         }
       });
+
+      if (typeof cloudSync.loadYearArchivesFromCloud === 'function') {
+        cloudSync.loadYearArchivesFromCloud(userId).then(cloudArchives => {
+          if (get()._initRequestId !== requestId) return;
+          const localArchives = get().yearArchives || {};
+          const mergedArchives = { ...(cloudArchives || {}), ...localArchives };
+
+          // Push any local-only sealed archives up to the cloud
+          if (typeof cloudSync.saveYearArchiveToCloud === 'function') {
+            for (const [yr, archive] of Object.entries(localArchives)) {
+              if (!cloudArchives?.[yr] && archive) {
+                cloudSync.saveYearArchiveToCloud(yr, archive, userId).catch(() => {});
+              }
+            }
+          }
+
+          set({
+            yearArchives: mergedArchives,
+            _yearArchivesLoaded: true,
+          });
+          get()._persist();
+        }).catch(err => {
+          logger.error('Failed to load year archives:', err);
+          if (get()._initRequestId === requestId) {
+            set({ _yearArchivesLoaded: true });
+          }
+        });
+      } else {
+        set({ _yearArchivesLoaded: true });
+      }
     }
   },
 
@@ -242,6 +279,7 @@ export const useProgressStore = create((set, get) => ({
       lastCompletionChange: null,
       _userId: null,
       _achievementsLoaded: false,
+      _yearArchivesLoaded: false,
       isStoreInitialized: false,
       _initRequestId: null,
     });
@@ -255,6 +293,7 @@ export const useProgressStore = create((set, get) => ({
     saveToStorage(s._userId, {
       startDate: s.startDate,
       userStartDate: s.userStartDate,
+      originalStartDate: s.originalStartDate,
       completions: s.completions,
       wearReceipts: s.wearReceipts,
       progressVersion: s.progressVersion,
@@ -264,6 +303,7 @@ export const useProgressStore = create((set, get) => ({
       frozenDays: s.frozenDays,
       streakFreezes: s.streakFreezes,
       notes: s.notes,
+      yearArchives: s.yearArchives,
       lastCompletionChange: s.lastCompletionChange,
     }).catch(err => logger.error('Async background persist failed:', err));
   },
@@ -278,10 +318,11 @@ export const useProgressStore = create((set, get) => ({
     }
     const s = get();
     await saveToStorage(s._userId, {
-      startDate: s.startDate, userStartDate: s.userStartDate, completions: s.completions,
-      wearReceipts: s.wearReceipts, progressVersion: s.progressVersion, isSetup: s.isSetup,
-      achievements: s.achievements, cardio: s.cardio, frozenDays: s.frozenDays,
-      streakFreezes: s.streakFreezes, notes: s.notes, lastCompletionChange: s.lastCompletionChange,
+      startDate: s.startDate, userStartDate: s.userStartDate, originalStartDate: s.originalStartDate,
+      completions: s.completions, wearReceipts: s.wearReceipts, progressVersion: s.progressVersion,
+      isSetup: s.isSetup, achievements: s.achievements, cardio: s.cardio, frozenDays: s.frozenDays,
+      streakFreezes: s.streakFreezes, notes: s.notes, yearArchives: s.yearArchives,
+      lastCompletionChange: s.lastCompletionChange,
     });
     return result.status;
   },
@@ -480,8 +521,17 @@ export const useProgressStore = create((set, get) => ({
   // ── Day Number ──────────────────────────────────────────────────────
 
   getDayNumber: (dateStr) => {
-    const { startDate } = get();
+    const { startDate, yearArchives } = get();
     if (!startDate) return 0;
+
+    // For dates belonging to a sealed archived year, return their true day-of-year (1..365/366)
+    // so historical stats & calculations remain accurate after startDate advances to the new year.
+    const dateYear = getYearFromDateStr(dateStr);
+    const startYear = getYearFromDateStr(startDate);
+    if (dateYear && startYear && dateYear < startYear && yearArchives?.[String(dateYear)]) {
+      return getDayOfYear(dateStr);
+    }
+
     const start = parseLocalDate(startDate);
     const current = parseLocalDate(dateStr);
 
@@ -491,6 +541,70 @@ export const useProgressStore = create((set, get) => ({
     const diffTime = utcCurrent - utcStart;
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     return diffDays + 1;
+  },
+
+  // ── New Year Season Rollover ────────────────────────────────────────
+
+  /**
+   * Archive a completed calendar year and advance the active challenge season
+   * to `targetYear-01-01` (Day 1) while preserving streak history and locking
+   * lifetime achievements.
+   *
+   * Idempotent: never overwrites an already-sealed archive for `fromYear`.
+   */
+  performYearRollover: ({ fromYear, toYear, archive, unlockedBadgeIds = [] }) => {
+    const { _userId } = get();
+    const fromKey = String(fromYear);
+    const nextStartDate = `${toYear}-01-01`;
+    let savedArchive = null;
+    let nextAchievements = null;
+
+    set((state) => {
+      const existingArchive = state.yearArchives?.[fromKey];
+      savedArchive = existingArchive || archive;
+
+      const updatedArchives = savedArchive
+        ? { ...(state.yearArchives || {}), [fromKey]: savedArchive }
+        : (state.yearArchives || {});
+
+      const lockedAchievements = { ...(state.achievements || {}) };
+      for (const badgeId of unlockedBadgeIds) {
+        if (lockedAchievements[badgeId] !== false) {
+          lockedAchievements[badgeId] = true;
+        }
+      }
+      if (savedArchive && (savedArchive.summary?.totalDays > 0 || savedArchive.summary?.globalTotalReps > 0)) {
+        lockedAchievements.season_veteran = true;
+      }
+      nextAchievements = lockedAchievements;
+
+      const originalStartDate = state.originalStartDate || state.userStartDate || state.startDate;
+
+      return {
+        startDate: nextStartDate,
+        originalStartDate,
+        yearArchives: updatedArchives,
+        achievements: lockedAchievements,
+        lastCompletionChange: serverTimestamp(),
+      };
+    });
+
+    get()._persist();
+
+    if (_userId) {
+      if (savedArchive && typeof cloudSync.saveYearArchiveToCloud === 'function') {
+        cloudSync.saveYearArchiveToCloud(fromKey, savedArchive, _userId).catch(err =>
+          logger.error(`Failed to save year archive ${fromKey} to cloud:`, err)
+        );
+      }
+      if (nextAchievements && typeof cloudSync.saveAchievementsToCloud === 'function') {
+        cloudSync.saveAchievementsToCloud(nextAchievements, _userId).catch(err =>
+          logger.error('Failed to save locked achievements to cloud:', err)
+        );
+      }
+    }
+
+    return savedArchive;
   },
 
   // ── Total Reps ──────────────────────────────────────────────────────
@@ -598,9 +712,10 @@ export const useProgressStore = create((set, get) => ({
   applyCloudData: (cloudData) => {
     if (!cloudData) return;
     const validated = validateProgressData(cloudData);
-    set(() => ({
+    set((state) => ({
       startDate: validated.startDate,
       userStartDate: validated.userStartDate,
+      originalStartDate: validated.originalStartDate || state.originalStartDate || null,
       completions: validated.completions,
       progressVersion: validated.progressVersion,
       isSetup: validated.isSetup,
@@ -608,6 +723,7 @@ export const useProgressStore = create((set, get) => ({
       frozenDays: validated.frozenDays,
       streakFreezes: validated.streakFreezes,
       notes: validated.notes,
+      yearArchives: { ...(state.yearArchives || {}), ...(validated.yearArchives || {}) },
     }));
     get()._persist();
   },
@@ -618,6 +734,8 @@ export const useProgressStore = create((set, get) => ({
     const validated = validateProgressData(mergedData);
     set((state) => ({
       ...validated,
+      originalStartDate: validated.originalStartDate || state.originalStartDate || null,
+      yearArchives: { ...(state.yearArchives || {}), ...(validated.yearArchives || {}) },
       achievements: state.achievements, // preserve local achievements
     }));
     get()._persist();
@@ -642,6 +760,7 @@ export const useProgressStore = create((set, get) => ({
         JSON.stringify(validated.notes ?? null) !== JSON.stringify(state.notes ?? null) ||
         validated.startDate !== state.startDate ||
         validated.userStartDate !== state.userStartDate ||
+        validated.originalStartDate !== state.originalStartDate ||
         validated.isSetup !== state.isSetup;
 
       if (completionsMatch && !cardioChanged && !serverFieldsChanged) return state;
@@ -651,6 +770,7 @@ export const useProgressStore = create((set, get) => ({
       return {
         startDate: merged.startDate,
         userStartDate: merged.userStartDate,
+        originalStartDate: merged.originalStartDate || state.originalStartDate || null,
         completions: merged.completions,
         progressVersion: merged.progressVersion,
         isSetup: merged.isSetup,
@@ -659,6 +779,7 @@ export const useProgressStore = create((set, get) => ({
         frozenDays: merged.frozenDays,
         streakFreezes: merged.streakFreezes,
         notes: merged.notes,
+        yearArchives: { ...(state.yearArchives || {}), ...(merged.yearArchives || {}) },
       };
     });
     get()._persist();
@@ -730,9 +851,16 @@ export const useProgressStore = create((set, get) => ({
           }
         });
 
+        const mergedArchives = { ...(validated.yearArchives || {}), ...(state.yearArchives || {}) };
+        const sortedStartDates = [validated.startDate, state.startDate].filter(Boolean).sort();
+        const mergedStartDate = Object.keys(mergedArchives).length > 0
+          ? sortedStartDates.at(-1)
+          : sortedStartDates[0];
+
         return {
-          startDate: [validated.startDate, state.startDate].filter(Boolean).sort()[0],
+          startDate: mergedStartDate,
           userStartDate: [validated.userStartDate, state.userStartDate].filter(Boolean).sort()[0],
+          originalStartDate: [validated.originalStartDate, state.originalStartDate].filter(Boolean).sort()[0] || null,
           completions: mergedCompletions,
           isSetup: validated.isSetup || state.isSetup,
           // Union frozen days; keep the inventory with the most recent refill.
@@ -741,6 +869,7 @@ export const useProgressStore = create((set, get) => ({
             ? state.streakFreezes
             : validated.streakFreezes,
           notes: { ...state.notes, ...validated.notes },
+          yearArchives: mergedArchives,
           lastCompletionChange: serverTimestamp(),
         };
       });
@@ -784,6 +913,7 @@ export const useProgressStore = create((set, get) => ({
         await cloudSync.saveToCloud({
           startDate: state.startDate,
           userStartDate: state.userStartDate,
+          ...(state.originalStartDate ? { originalStartDate: state.originalStartDate } : {}),
           completions: state.completions,
           progressVersion: state.progressVersion,
           isSetup: state.isSetup,
@@ -831,6 +961,7 @@ export const useProgressStore = create((set, get) => ({
       const mergedData = mergeData({
         startDate: state.startDate,
         userStartDate: state.userStartDate,
+        ...(state.originalStartDate ? { originalStartDate: state.originalStartDate } : {}),
         completions: state.completions,
         progressVersion: state.progressVersion,
         isSetup: state.isSetup,
@@ -839,6 +970,7 @@ export const useProgressStore = create((set, get) => ({
         frozenDays: state.frozenDays,
         streakFreezes: state.streakFreezes,
         notes: state.notes,
+        yearArchives: state.yearArchives,
       }, cloudData);
       if (mergedData) {
         // Apply first so saveToCloud persists the merged result through the

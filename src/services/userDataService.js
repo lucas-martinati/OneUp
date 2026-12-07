@@ -120,3 +120,11 @@ export const loadCustomCategoriesFromCloud = () =>
 
 export const listenToCustomCategoriesFromCloud = (callback) => 
   listenCloudData(paths.userCustomCategories, callback, []);
+
+// ── Year Archives (end-of-year snapshots & Wrapped data) ────────────────
+
+export const saveYearArchiveToCloud = (year, archive, userId = null) =>
+  saveCloudData((uid) => paths.userYearArchive(uid, String(year)), archive, `Year archive ${year}`, userId);
+
+export const loadYearArchivesFromCloud = (userId = null) =>
+  loadCloudData(paths.userYearArchives, 'Year archives', userId);

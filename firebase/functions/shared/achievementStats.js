@@ -53,7 +53,7 @@ function badgeLocalHour(dateStr, ts) {
  * @param {Object} frozenDays   Map of `dateStr` → true for streak-frozen days.
  * @returns {Object} snapshot consumed by BADGE_RULES.
  */
-export function computeAchievementStats(completions, totalRepsAll, frozenDays = {}, weekStartDay = 'monday') {
+export function computeAchievementStats(completions, totalRepsAll, frozenDays = {}, weekStartDay = 'monday', hasArchivedSeason = false) {
   const pad = n => String(n).padStart(2, '0');
   const toStr = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   const dayIsDone = day => !!day && typeof day === 'object' &&
@@ -136,5 +136,6 @@ export function computeAchievementStats(completions, totalRepsAll, frozenDays = 
     morningWorkouts, afternoonWorkouts, eveningWorkouts, ghostWorkout,
     hasCompletedAllExercisesOnce, maxStreak, perfectStreak,
     totalRepsAll,
+    hasArchivedSeason: !!hasArchivedSeason,
   };
 }

@@ -164,6 +164,10 @@
       "level_five_week": {
         "title": "Una semana sólida",
         "desc": "Mantén una racha global de nivel 5 o más durante 7 días de entrenamiento."
+      },
+      "season_veteran": {
+        "title": "Veterano de Temporada",
+        "desc": "Cruzó el cambio de año en OneUp y archivó su temporada."
       }
     },
     "badgesUnlocked": "Insignias Desbloqueadas",
@@ -751,7 +755,10 @@
     "selectAll": "Seleccionar todo",
     "deselectAll": "Deseleccionar todo",
     "daysOfEffort_one": "{{count}} día de esfuerzo",
-    "daysOfEffort_other": "{{count}} días de esfuerzo"
+    "daysOfEffort_other": "{{count}} días de esfuerzo",
+    "archiveLabel": "Archivo",
+    "replayWrappedTitle": "Ver mi Wrapped {{year}}",
+    "replayWrappedSub": "Tu resumen animado del año y tarjeta para compartir"
   },
   "store": {
     "historyDesc": "Transacción OneUp",
@@ -1069,6 +1076,126 @@
       "synced": "Sincronizada",
       "home": "Inicio",
       "noRoutines": "Crea tus rutinas en el teléfono"
+    }
+  },
+  "newYear": {
+    "happyNewYear": "¡Feliz año {{year}}!",
+    "previewBadge": "Vista previa",
+    "skip": "Saltar",
+    "newSeasonLabel": "Nueva temporada {{year}}",
+    "closingYearLabel": "Cierre de {{year}}",
+    "closingSubtitle": "Archivando tu recorrido de {{year}} para siempre…",
+    "welcomeSubtitle": "Tu puntuación de {{fromYear}} está archivada. ¡El contador vuelve al Día 1 en {{toYear}}!",
+    "chipArchivedReps": "{{count}} reps archivadas ({{year}})",
+    "chipArchived": "Temporada {{year}} archivada",
+    "chipStreakPreserved": "Racha de {{count}} días intacta",
+    "chipVeteranUnlocked": "Insignia Veterano desbloqueada",
+    "openWrappedCta": "Descubrir mi Wrapped {{year}}",
+    "startDayOne": "Empezar el Día 1 ({{year}})"
+  },
+  "wrapped": {
+    "shareText": "Mi OneUp Wrapped {{year}}: ¡{{reps}} repeticiones!",
+    "sharedSuccess": "¡Tarjeta compartida!",
+    "downloadedSuccess": "¡Imagen guardada!",
+    "shareError": "No se pudo generar la tarjeta.",
+    "saveImage": "Guardar",
+    "letsGoNextYear": "A por {{year}}",
+    "weekdays": [
+      "Domingo",
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado"
+    ],
+    "intro": {
+      "kicker": "Resumen {{year}}",
+      "title": "Días activos en {{year}}",
+      "subtitle": "{{days}} días activos de {{total}} ({{rate}}% del año).",
+      "firstDay": "Primer día activo: {{date}}"
+    },
+    "volume": {
+      "kicker": "Volumen total",
+      "title": "Repeticiones totales",
+      "avgPerDay": "Media de {{count}} reps por día activo"
+    },
+    "champion": {
+      "kicker": "Tu ejercicio estrella",
+      "subtitle": "{{reps}} repeticiones en {{days}} días activos"
+    },
+    "records": {
+      "kicker": "Tus marcas",
+      "title": "Rachas y récords",
+      "maxStreak": "Mejor racha",
+      "perfectDays": "Días perfectos",
+      "bestDay": "Día récord: {{date}} ({{reps}} reps)"
+    },
+    "rhythm": {
+      "kicker": "Tu ritmo {{year}}",
+      "peakTitle": "{{month}} en la cima",
+      "fallbackTitle": "Mes a mes",
+      "peakDesc": "{{month}} fue tu mes más fuerte con {{days}} días completados."
+    },
+    "levels": {
+      "kicker": "Maestría",
+      "title": "Niveles ganados",
+      "subtitle": "Incluidos {{perfect}} objetivos completados al nivel 10."
+    },
+    "cardio": {
+      "kicker": "Resistencia y fuerza",
+      "title": "Sin límites",
+      "sessions": "{{count}} sesiones de cardio",
+      "heaviestLift": "Peso máximo"
+    },
+    "archetype": {
+      "label": "Tu perfil de atleta",
+      "favSlot": "Horario favorito: {{slot}}",
+      "favDay": "Día fuerte: {{day}}"
+    },
+    "archetypes": {
+      "perfectionist": {
+        "title": "El Perfeccionista",
+        "desc": "No solo cumples: apuntas siempre al nivel 10 y los días perfectos."
+      },
+      "metronome": {
+        "title": "El Metrónomo",
+        "desc": "Constancia impecable. Día tras día, la disciplina es tu superpoder."
+      },
+      "volume_titan": {
+        "title": "El Titán del Volumen",
+        "desc": "Un volumen colosal acumulado durante todo el año."
+      },
+      "horizon_runner": {
+        "title": "El Corredor del Horizonte",
+        "desc": "Siempre en movimiento: los kilómetros vuelan tras de ti."
+      },
+      "night_owl": {
+        "title": "El Búho Nocturno",
+        "desc": "Cuando el mundo descansa, tú entrenas. La noche es tuya."
+      },
+      "dawn_blade": {
+        "title": "El Alba de Acero",
+        "desc": "Conquistas el día desde primera hora de la mañana."
+      },
+      "polyvalent": {
+        "title": "El Todoterreno",
+        "desc": "Ningún músculo olvidado: dominas todo el repertorio."
+      },
+      "weekend_warrior": {
+        "title": "El Guerrero del Fin de Semana",
+        "desc": "Cada fin de semana lo das todo para superar tus marcas."
+      },
+      "rising_spark": {
+        "title": "La Chispa",
+        "desc": "Encendiste la llama este año. Lo mejor está por venir."
+      }
+    },
+    "shareCard": {
+      "totalVolume": "Total reps",
+      "activeDays": "Días activos",
+      "bestStreak": "Mejor racha",
+      "perfectDays": "Días perfectos"
     }
   }
 }

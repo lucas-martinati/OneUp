@@ -5,27 +5,47 @@ import { computeCardioLevelStreaks, getCardioReps } from '@shared/cardioLevels.j
 import { WEIGHT_EXERCISES } from '@config/weights';
 import { BADGE_DEFINITIONS, isBadgeUnlocked } from '@config/badgeDefinitions';
 import { computeAchievementStats } from '@shared/achievementStats.js';
+import { getArchivedLifetimeReps, getDaysInYear, hasArchivedSeason } from '@shared/yearArchive.js';
 import { isGlobalPerfectDay } from '@utils/statUtils';
 
 /**
  * Pure function that computes all stats in a single pass.
  * Exported separately so it can be used outside React (e.g. for leaderboard publish).
+ *
+ * @param {Object} [options] - Optional season scoping:
+ *   - `seasonYear`: number (e.g. 2027) — scopes seasonal totals/charts to that calendar year
+ *   - `isArchiveView`: boolean — when viewing a past archived year, anchors streaks inside that year
+ *   - `yearArchives`: Object — sealed past-year archives used for lifetime volume badges
  */
-export function computeAllStats(completions, settings, getDayNumber, allExercises, hasShared = false, achievements = {}, getConfig = null, userStartDateStr = null, frozenDays = {}, allExercisesMap = null) {
+export function computeAllStats(completions, settings, getDayNumber, allExercises, hasShared = false, achievements = {}, getConfig = null, userStartDateStr = null, frozenDays = {}, allExercisesMap = null, options = null) {
     if (!allExercisesMap && allExercises) {
         allExercisesMap = Object.fromEntries(allExercises.map(e => [e.id, e]));
     }
-    const todayStr = getLocalDateStr(new Date());
+    const seasonYear = Number.isFinite(options?.seasonYear) ? options.seasonYear : null;
+    const isArchiveView = !!options?.isArchiveView && seasonYear !== null;
+    const yearPrefix = seasonYear !== null ? `${seasonYear}-` : null;
+    const yearArchives = options?.yearArchives || null;
+
+    const todayStr = isArchiveView ? `${seasonYear}-12-31` : getLocalDateStr(new Date());
     const today = parseLocalDate(todayStr);
     const weekStartDay = settings?.weekStartDay || 'monday';
 
+    // For archive views, restrict streak/day lookups strictly to that year's dates.
+    // For the active season, keep the full completions map so streaks never break across Dec 31 -> Jan 1.
+    const streakCompletions = isArchiveView
+        ? Object.fromEntries(Object.entries(completions).filter(([d]) => d.startsWith(yearPrefix)))
+        : completions;
+    const streakFrozenDays = isArchiveView
+        ? Object.fromEntries(Object.entries(frozenDays || {}).filter(([d]) => d.startsWith(yearPrefix)))
+        : frozenDays;
+
     const exerciseIds = allExercises.map(ex => ex.id);
-    const dayLevelAt = createDayLevelLookup(completions, exerciseIds, weekStartDay);
+    const dayLevelAt = createDayLevelLookup(streakCompletions, exerciseIds, weekStartDay);
     const isDayDoneLocal = dateStr => dayLevelAt(dateStr) > 0;
 
     // A Streak Freeze protects the GLOBAL daily streak: a frozen day is
     // transparent in the walk (neither breaks nor counts). See @shared/streakFreeze.
-    const isFrozenDay = (dateStr) => !!frozenDays[dateStr];
+    const isFrozenDay = (dateStr) => !!streakFrozenDays[dateStr];
 
     // ─── Accumulators ────────────────────────────────────────────────────
     let totalDays = 0;
@@ -75,7 +95,9 @@ export function computeAllStats(completions, settings, getDayNumber, allExercise
     const dailyRepsData = [];
 
     // ─── SINGLE PASS over completions ────────────────────────────────────
-    const sortedDates = Object.keys(completions).sort();
+    const sortedDates = Object.keys(completions)
+        .filter(dateStr => !yearPrefix || dateStr.startsWith(yearPrefix))
+        .sort();
 
     const hasStandard = EXERCISES.every(ex => !!allExercisesMap[ex.id]);
     const hasWeights = WEIGHT_EXERCISES.length > 0 && WEIGHT_EXERCISES.every(ex => !!allExercisesMap[ex.id]);
@@ -218,7 +240,7 @@ export function computeAllStats(completions, settings, getDayNumber, allExercise
     }
 
     // ─── Streak calculations (require backward day iteration) ────────────
-    const globalLevels = computeLevelStreaks(completions, todayStr, { exerciseIds, frozenDays, weekStartDay, dayLevelAt, includeYesterday: true });
+    const globalLevels = computeLevelStreaks(streakCompletions, todayStr, { exerciseIds, frozenDays: streakFrozenDays, weekStartDay, dayLevelAt, includeYesterday: true });
     const maxStreak = globalLevels.levels[0].max;
     const currentStreak = isDayDoneLocal(todayStr) || isFrozenDay(todayStr) ? globalLevels.streak : 0;
     const yesterdayDate = parseLocalDate(today);
@@ -234,7 +256,7 @@ export function computeAllStats(completions, settings, getDayNumber, allExercise
         const d = parseLocalDate(today);
         d.setDate(d.getDate() - i);
         const dateStr = getLocalDateStr(d);
-        const dayCompletions = completions[dateStr];
+        const dayCompletions = streakCompletions[dateStr];
         
         const isStandardPerfect = hasStandard && EXERCISES.every(ex => isFullCompletion(dayCompletions?.[ex.id]));
         const isWeightsPerfect = hasWeights && WEIGHT_EXERCISES.length > 0 && WEIGHT_EXERCISES.every(ex => isFullCompletion(dayCompletions?.[ex.id]));
@@ -270,17 +292,17 @@ export function computeAllStats(completions, settings, getDayNumber, allExercise
     for (const ex of allExercises) {
         if (ex.id === 'running' || ex.id === 'cycling') {
             const userStartDate = userStartDateStr || firstActiveDate || sortedDates[0] || todayStr;
-            const levels = computeCardioLevelStreaks(completions, ex.id, userStartDate, todayStr, weekStartDay);
+            const levels = computeCardioLevelStreaks(streakCompletions, ex.id, userStartDate, todayStr, weekStartDay);
             exerciseLevels[ex.id] = levels;
             exerciseCurrentStreaks[ex.id] = levels.streak;
             exerciseMaxStreaks[ex.id] = levels.levels[0].max;
-            exerciseDoneToday[ex.id] = isDayDoneFromCompletions(completions, todayStr) && !!getWeeklyCompletion(completions, ex.id, today);
+            exerciseDoneToday[ex.id] = isDayDoneFromCompletions(streakCompletions, todayStr) && !!getWeeklyCompletion(streakCompletions, ex.id, today);
         } else {
-            const levels = computeLevelStreaks(completions, todayStr, { exerciseId: ex.id, includeYesterday: true });
+            const levels = computeLevelStreaks(streakCompletions, todayStr, { exerciseId: ex.id, includeYesterday: true });
             exerciseLevels[ex.id] = levels;
-            exerciseDoneToday[ex.id] = !!completions[todayStr]?.[ex.id]?.isCompleted;
+            exerciseDoneToday[ex.id] = !!streakCompletions[todayStr]?.[ex.id]?.isCompleted;
             exerciseCurrentStreaks[ex.id] = exerciseDoneToday[ex.id] ? levels.streak : 0;
-            exerciseYesterdayStreaks[ex.id] = completions[yesterdayStr]?.[ex.id]?.isCompleted
+            exerciseYesterdayStreaks[ex.id] = streakCompletions[yesterdayStr]?.[ex.id]?.isCompleted
                 ? levels.yesterdayStreak : 0;
             exerciseMaxStreaks[ex.id] = levels.levels[0].max;
         }
@@ -288,7 +310,8 @@ export function computeAllStats(completions, settings, getDayNumber, allExercise
 
     // ─── Derived values ──────────────────────────────────────────────────
     const globalTotalReps = Object.values(exerciseReps).reduce((sum, r) => sum + r, 0) ;
-    const successRate = totalDays > 0 ? Math.min(100, Math.round((totalDays / MAX_STREAK_WINDOW) * 100)) : 0;
+    const yearDenominator = seasonYear !== null ? getDaysInYear(seasonYear) : MAX_STREAK_WINDOW;
+    const successRate = totalDays > 0 ? Math.min(100, Math.round((totalDays / yearDenominator) * 100)) : 0;
     const hasCompletedAllExercisesOnce = EXERCISES.every(ex => completedExIds.has(ex.id));
     const todayDone = isDayDoneLocal(todayStr);
     
@@ -300,7 +323,7 @@ export function computeAllStats(completions, settings, getDayNumber, allExercise
     // Return the max weekly streak instead.
     const isOnlyCardio = allExercises.length > 0 && allExercises.every(ex => ex.id === 'running' || ex.id === 'cycling');
     const cardioMode = allExercises.length === 1 ? allExercises[0].id : null;
-    const cardioLevels = isOnlyCardio ? computeCardioLevelStreaks(completions, cardioMode, userStartDateStr, todayStr, weekStartDay) : null;
+    const cardioLevels = isOnlyCardio ? computeCardioLevelStreaks(streakCompletions, cardioMode, userStartDateStr, todayStr, weekStartDay) : null;
     if (cardioLevels) {
         finalMaxStreak = cardioLevels.levels[0].max;
         finalDisplayStreak = cardioLevels.streak;
@@ -357,7 +380,14 @@ export function computeAllStats(completions, settings, getDayNumber, allExercise
     // published to publicProfiles (leaderboard detail + admin) instead of drifting
     // between two separate implementations. The local counters above (weekday/
     // time-of-day…) still feed the charts, which stay device-local by design.
-    const badgeStats = computeAchievementStats(completions, globalTotalReps, frozenDays, settings.weekStartDay || 'monday');
+    const lifetimeTotalReps = globalTotalReps + getArchivedLifetimeReps(yearArchives, seasonYear);
+    const badgeStats = computeAchievementStats(
+        completions,
+        lifetimeTotalReps,
+        frozenDays,
+        settings.weekStartDay || 'monday',
+        hasArchivedSeason(yearArchives)
+    );
 
     // Badge count (supports manual overrides via the achievements node)
     const badgeCount = BADGE_DEFINITIONS.filter(b => isBadgeUnlocked(b.id, badgeStats, achievements)).length;

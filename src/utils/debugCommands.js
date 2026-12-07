@@ -194,6 +194,29 @@ export function installDebugCommands() {
       console.log('[OneUp Debug] Conflict modal displayed.');
     },
 
+    // ── New Year & Wrapped ─────────────────────────────────────────────
+    /** Play the New Year big animation + Wrapped preview on live data (non-destructive). */
+    previewNewYear() {
+      window.dispatchEvent(new CustomEvent('oneup-debug-preview-new-year'));
+      console.log('[OneUp Debug] Launched non-destructive New Year ceremony preview.');
+    },
+    /** Open Wrapped directly on the current year or an archived year (non-destructive). */
+    previewWrapped(year = null) {
+      window.dispatchEvent(new CustomEvent('oneup-debug-preview-wrapped', { detail: { year } }));
+      const suffix = year ? ` for ${year}` : '';
+      console.log(`[OneUp Debug] Launched Wrapped preview${suffix}.`);
+    },
+    /** Simulate a real local year rollover (archives current year & resets to Jan 1 next year). */
+    simulateRollover() {
+      window.dispatchEvent(new CustomEvent('oneup-debug-simulate-rollover'));
+      console.log('[OneUp Debug] Simulated year rollover. Call undoSimulatedRollover() to restore.');
+    },
+    /** Restore state backed up before simulateRollover(). */
+    undoSimulatedRollover() {
+      window.dispatchEvent(new CustomEvent('oneup-debug-undo-rollover'));
+      console.log('[OneUp Debug] Restored pre-rollover state.');
+    },
+
     /** Reprint the command list with descriptions. */
     help() {
       printHelp();
@@ -222,6 +245,10 @@ export function installDebugCommands() {
       ['resetSettings()', 'Reset settings'],
       ['resetAll()', 'Clear progress + history + settings'],
       ['showConflictModal()', 'Show the Guest Data Merge / Conflict modal'],
+      ['previewNewYear()', 'Preview New Year big animation + Wrapped (non-destructive)'],
+      ['previewWrapped(2026)', 'Open Wrapped directly (current or archived year)'],
+      ['simulateRollover()', 'Simulate a full local year rollover (reversible)'],
+      ['undoSimulatedRollover()', 'Undo simulateRollover() and restore state'],
       ['help()', 'Show this list again'],
     ];
     const pad = Math.max(...lines.map(([c]) => c.length));
