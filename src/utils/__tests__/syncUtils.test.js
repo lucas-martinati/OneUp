@@ -56,6 +56,37 @@ describe('syncUtils', () => {
         timestamp: null
       });
     });
+
+    it('resolves stale serverTimestamp placeholders on past dates using _clientTimestamp (or noon UTC estimate) and strips _clientTimestamp', () => {
+      const placeholder = { '.sv': 'timestamp' };
+      const recordedMs = Date.parse('2020-05-10T18:00:00.000Z');
+      const result = sanitizeForCloud({
+        completions: {
+          '2020-05-10': {
+            pushups: { isCompleted: true, timestamp: placeholder, completedAt: placeholder, _clientTimestamp: recordedMs },
+            squats: { isCompleted: true, timestamp: placeholder },
+          },
+          '2099-01-01': {
+            pushups: { isCompleted: true, timestamp: placeholder, completedAt: placeholder, _clientTimestamp: recordedMs },
+          },
+        },
+      });
+
+      expect(result.completions['2020-05-10'].pushups).toEqual({
+        isCompleted: true,
+        timestamp: recordedMs,
+        completedAt: recordedMs,
+      });
+      expect(result.completions['2020-05-10'].pushups._clientTimestamp).toBeUndefined();
+      expect(result.completions['2020-05-10'].squats).toEqual({
+        isCompleted: true,
+        timestamp: Date.parse('2020-05-10T12:00:00.000Z'),
+        timestampEstimated: true,
+      });
+      // Current/future dates keep the Firebase server placeholder intact for server-side verification
+      expect(result.completions['2099-01-01'].pushups.timestamp).toEqual(placeholder);
+      expect(result.completions['2099-01-01'].pushups.completedAt).toEqual(placeholder);
+    });
   });
 
   describe('mergeData', () => {
@@ -266,5 +297,28 @@ describe('level progress sync', () => {
     const local = { completions: { '2026-04-10': { pushups: { count: 53, goal: 100, level: 5, isCompleted: true, timestamp: 100 } } }, lastCompletionChange: 100 };
     const cloud = { progressVersion: 1, completions: { '2026-04-10': { pushups: { count: 0, goal: 100, level: 0, isCompleted: false, timestamp: 200 } } }, lastCompletionChange: 200 };
     expect(mergeData(local, cloud).completions['2026-04-10'].pushups).toEqual(cloud.completions['2026-04-10'].pushups);
+  });
+
+  it('preserves earliest resolved completedAt when local has a pending placeholder rep edit on an already-completed cloud entry', () => {
+    const placeholder = { '.sv': 'timestamp' };
+    const local = {
+      lastCompletionChange: placeholder,
+      completions: {
+        '2026-04-10': {
+          pushups: { count: 100, goal: 100, level: 10, isCompleted: true, timestamp: placeholder, completedAt: placeholder },
+        },
+      },
+    };
+    const cloud = {
+      lastCompletionChange: 1000,
+      completions: {
+        '2026-04-10': {
+          pushups: { count: 50, goal: 100, level: 5, isCompleted: true, timestamp: 1000 },
+        },
+      },
+    };
+    const merged = mergeData(local, cloud).completions['2026-04-10'].pushups;
+    expect(merged.count).toBe(100);
+    expect(merged.completedAt).toBe(1000);
   });
 });

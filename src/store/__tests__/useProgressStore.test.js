@@ -293,6 +293,46 @@ describe('updateExerciseCount', () => {
     useProgressStore.getState().updateExerciseCount(today, 'pushups', 10, 100);
     expect(useProgressStore.getState().lastCompletionChange).toBe(FIXED_TS);
   });
+
+  it('preserves first-validation completedAt across subsequent rep edits and clears it on reset', () => {
+    const firstTs = '2026-06-10T09:00:00.000Z';
+    const secondTs = '2026-06-11T19:00:00.000Z';
+    serverTimestamp.mockReturnValueOnce(firstTs).mockReturnValueOnce(firstTs);
+    useProgressStore.getState().updateExerciseCount(today, 'pushups', 50, 100);
+    expect(useProgressStore.getState().completions[today].pushups).toMatchObject({
+      timestamp: firstTs,
+      completedAt: firstTs,
+    });
+
+    serverTimestamp.mockReturnValueOnce(secondTs).mockReturnValueOnce(secondTs);
+    useProgressStore.getState().updateExerciseCount(today, 'pushups', 100, 100);
+    expect(useProgressStore.getState().completions[today].pushups).toMatchObject({
+      timestamp: secondTs,
+      completedAt: firstTs,
+    });
+
+    serverTimestamp.mockReturnValueOnce(secondTs).mockReturnValueOnce(secondTs);
+    useProgressStore.getState().updateExerciseCount(today, 'pushups', 0, 100);
+    expect(useProgressStore.getState().completions[today].pushups.completedAt).toBeUndefined();
+  });
+
+  it('uses a numeric local timestamp instead of a Firebase placeholder when in guest mode', () => {
+    const placeholder = { '.sv': 'timestamp' };
+    serverTimestamp.mockReturnValueOnce(placeholder).mockReturnValueOnce(placeholder);
+    useProgressStore.setState({ _userId: null });
+    useProgressStore.getState().updateExerciseCount(today, 'pushups', 50, 100);
+    const ex = useProgressStore.getState().completions[today].pushups;
+    expect(typeof ex.timestamp).toBe('number');
+    expect(ex.completedAt).toBe(ex.timestamp);
+  });
+
+  it('accepts an explicit timestamp option (e.g. cardio session startTime)', () => {
+    const sessionTs = Date.parse('2026-06-08T08:00:00.000Z');
+    useProgressStore.getState().updateExerciseCount('2026-06-08', 'running', 3000, 5000, null, null, { timestamp: sessionTs });
+    const ex = useProgressStore.getState().completions['2026-06-08'].running;
+    expect(ex.timestamp).toBe(sessionTs);
+    expect(ex.completedAt).toBe(sessionTs);
+  });
 });
 
 // ── Guest data (mode invité) ────────────────────────────────────────────
@@ -348,6 +388,26 @@ describe('mergeWithAnonymousData', () => {
     const s = useProgressStore.getState();
     expect(s.completions[`${currentYear}-02-01`].pushups.count).toBe(30);
     expect(s.isSetup).toBe(true);
+  });
+
+  it('resolves legacy Firebase placeholder timestamps on past guest days so sign-in does not mark history as caught up', async () => {
+    const pastDay = '2020-02-01';
+    Preferences._mem.set(STORAGE_KEY_BASE, JSON.stringify({
+      startDate: '2020-01-01',
+      isSetup: true,
+      completions: {
+        [pastDay]: {
+          pushups: { isCompleted: true, count: 32, timestamp: { '.sv': 'timestamp' } },
+        },
+      },
+    }));
+    useProgressStore.setState({ completions: {}, isSetup: false });
+
+    const result = await useProgressStore.getState().mergeWithAnonymousData();
+    expect(result.success).toBe(true);
+    const merged = useProgressStore.getState().completions[pastDay].pushups;
+    expect(merged.timestamp).toBe(Date.parse(`${pastDay}T12:00:00.000Z`));
+    expect(merged.timestampEstimated).toBe(true);
   });
 
   it('resolves day conflicts: completed wins, highest count wins, newest timestamp wins', async () => {

@@ -49,17 +49,25 @@ describe('weekly cardio level streaks', () => {
 
 describe('cardio snapshots and migration', () => {
     it('sums distance once per sport/week and snapshots the full target', () => {
-        const result = getCardioLevelUpdates([session('2026-02-17', 900), session('2026-02-19', 900), session('2026-02-18', 3000, 'cycling')], {}, '2026-01-01');
-        expect(result).toEqual([{ date: '2026-02-17', mode: 'running', count: 1800, goal: 3150 }, { date: '2026-02-18', mode: 'cycling', count: 3000, goal: 5250 }]);
+        const s1 = session('2026-02-17', 900);
+        const s2 = session('2026-02-19', 900);
+        const s3 = session('2026-02-18', 3000, 'cycling');
+        const result = getCardioLevelUpdates([s1, s2, s3], {}, '2026-01-01');
+        expect(result).toEqual([
+            { date: '2026-02-17', mode: 'running', count: 1800, goal: 3150, timestamp: s1.startTime },
+            { date: '2026-02-18', mode: 'cycling', count: 3000, goal: 5250, timestamp: s3.startTime },
+        ]);
     });
     it('ignores invalid distances, unsupported activities and pre-challenge dates', () => {
-        const result = getCardioLevelUpdates([session('2025-12-30', 1000), session('2026-02-18', -1), session('2026-02-18', 3000, 'walking')], {}, '2026-01-01');
-        expect(result).toEqual([{ date: '2026-02-18', mode: 'running', count: 0, goal: 3150 }]);
+        const invalidRun = session('2026-02-18', -1);
+        const result = getCardioLevelUpdates([session('2025-12-30', 1000), invalidRun, session('2026-02-18', 3000, 'walking')], {}, '2026-01-01');
+        expect(result).toEqual([{ date: '2026-02-18', mode: 'running', count: 0, goal: 3150, timestamp: invalidRun.startTime }]);
     });
     it('is idempotent and retains the original snapshot date', () => {
         const history = { '2026-02-17': { running: { count: 1800, goal: 3600, level: 5, isCompleted: true } } };
         expect(getCardioLevelUpdates([session('2026-02-19', 1800)], history, '2026-01-01')).toEqual([]);
-        expect(getCardioLevelUpdates([session('2026-02-19', 900)], history, '2026-01-01')[0]).toEqual({ date: '2026-02-17', mode: 'running', count: 900, goal: 3600 });
+        const reduced = session('2026-02-19', 900);
+        expect(getCardioLevelUpdates([reduced], history, '2026-01-01')[0]).toEqual({ date: '2026-02-17', mode: 'running', count: 900, goal: 3600, timestamp: reduced.startTime });
     });
     it('clears empty tracked weeks for both sports', () => {
         const history = { '2026-02-17': { running: entry(5), cycling: entry(2) } };

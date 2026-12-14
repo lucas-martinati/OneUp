@@ -41,16 +41,26 @@ export function useProgressAutoSave(auth) {
   }, [lastCompletionChange, auth.isSignedIn, auth.loading, conflictData, conflictCheckDone, isInitialSyncDone, isSyncPaused, saveToCloud, setSyncError]);
 
   // ── Force save on visibility change ────────────────────────────────────
+  // Flush even when sync is paused (e.g. ExercisePanel still open when locking
+  // the phone): saveToCloud is a one-way push and does not re-enable incoming
+  // realtime listeners, while preventing pending serverTimestamp() placeholders
+  // from sitting unsynced until the next day and falsely flagging caught-up days.
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden' && auth.isSignedIn && isInitialSyncDone && !useCloudSyncStore.getState().isSyncPaused) {
+      if (
+        document.visibilityState === 'hidden' &&
+        auth.isSignedIn &&
+        isInitialSyncDone &&
+        conflictCheckDone &&
+        !conflictData
+      ) {
         logger.info('App hidden, forcing immediate cloud save...');
         saveToCloud().catch(err => logger.error('Force save failed:', err));
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [auth.isSignedIn, isInitialSyncDone, saveToCloud]);
+  }, [auth.isSignedIn, isInitialSyncDone, conflictCheckDone, conflictData, saveToCloud]);
 
   // ── Online recovery listener ───────────────────────────────────────────
   useEffect(() => {

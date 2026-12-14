@@ -188,6 +188,38 @@ describe('isCaughtUpDay', () => {
     const day = { a: { isCompleted: true, timestamp: base + 40 * HOUR } };
     expect(isCaughtUpDay(day, 'date-invalide')).toBe(false);
   });
+
+  it('is false for completed cardio entries (running/cycling) even with a late weekly-update timestamp', () => {
+    expect(isCaughtUpDay({ running: { isCompleted: true, timestamp: base + 96 * HOUR } }, dayStr)).toBe(false);
+    expect(isCaughtUpDay({ cycling: { isCompleted: true, timestamp: base + 120 * HOUR } }, dayStr)).toBe(false);
+  });
+
+  it('is false when a completed exercise has timestampEstimated: true', () => {
+    const day = { pushups: { isCompleted: true, timestamp: base + 48 * HOUR, timestampEstimated: true } };
+    expect(isCaughtUpDay(day, dayStr)).toBe(false);
+  });
+
+  it('is false when completedAt is within the normal window even if timestamp was updated later', () => {
+    const day = {
+      pushups: {
+        isCompleted: true,
+        completedAt: base + 10 * HOUR, // validated on time
+        timestamp: base + 42 * HOUR,   // edited / synced later
+      },
+    };
+    expect(isCaughtUpDay(day, dayStr)).toBe(false);
+  });
+
+  it('is still true when both completedAt and timestamp are outside the normal window', () => {
+    const day = {
+      pushups: {
+        isCompleted: true,
+        completedAt: base + 40 * HOUR,
+        timestamp: base + 42 * HOUR,
+      },
+    };
+    expect(isCaughtUpDay(day, dayStr)).toBe(true);
+  });
 });
 
 // ── sumExerciseReps ───────────────────────────────────────────────────

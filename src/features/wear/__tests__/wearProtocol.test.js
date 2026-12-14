@@ -50,6 +50,17 @@ describe('durable Wear operation streams', () => {
     const result = reduceWearOperation(initial(), op({ type: 'session_finish', sessionId: 'session-a', queue: ['pushups'], startedAt: endedAt - 60000, occurredAt: endedAt }), catalog, scope);
     expect(result.effect.endedAt - result.effect.startedAt).toBe(60000);
   });
+  it('uses operation.occurredAt for delayed count delivery and preserves existing completedAt', () => {
+    const occurredAt = Date.parse('2026-10-29T09:00:00Z');
+    const later = Date.parse('2026-10-29T18:00:00Z');
+    const state = { completions: {}, wearReceipts: {} };
+    const first = reduceWearOperation(state, op({ exerciseId: 'squats', delta: 10, occurredAt }), catalog, scope);
+    expect(first.state.completions[date].squats.timestamp).toBe(occurredAt);
+    expect(first.state.completions[date].squats.completedAt).toBe(occurredAt);
+    const second = reduceWearOperation(first.state, op({ sequence: 2, exerciseId: 'squats', delta: 10, occurredAt: later }), catalog, scope);
+    expect(second.state.completions[date].squats.timestamp).toBe(later);
+    expect(second.state.completions[date].squats.completedAt).toBe(occurredAt);
+  });
   it('validates receipt storage without accepting unsafe sequence values', () => {
     expect(validateWearReceipts({ a: 2, b: -1, c: '3', d: 1.1 })).toEqual({ a: 2 });
   });

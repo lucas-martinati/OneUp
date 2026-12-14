@@ -40,9 +40,14 @@ export function getCardioLevelUpdates(sessions, completions, startDate, weekStar
     if (date < startDate) continue;
     const { start } = getWeekBounds(new Date(session.startTime), weekStartDay);
     const key = `${session.type}:${start}`;
-    const group = groups.get(key) || { mode: session.type, date, distance: 0 };
+    const group = groups.get(key) || { mode: session.type, date, distance: 0, firstStartTime: session.startTime };
     group.distance += Number.isFinite(session.distance) ? Math.max(0, session.distance) : 0;
-    group.date = group.date < date ? group.date : date;
+    if (session.startTime < group.firstStartTime) {
+      group.firstStartTime = session.startTime;
+      group.date = date;
+    } else if (date < group.date) {
+      group.date = date;
+    }
     groups.set(key, group);
   }
   // Keep empty tracked weeks so deletion of the final activity clears its level.
@@ -56,7 +61,7 @@ export function getCardioLevelUpdates(sessions, completions, startDate, weekStar
     }
   }
   const updates = [];
-  for (const { mode, date, distance } of groups.values()) {
+  for (const { mode, date, distance, firstStartTime } of groups.values()) {
     const entry = getCardioWeekEntry(completions, mode, date, weekStartDay);
     if (entry?.legacyCardio || (entry?.isCompleted && !Number.isInteger(entry.level))) continue;
     if (entry && !Number.isInteger(entry.level)) {
@@ -67,7 +72,13 @@ export function getCardioLevelUpdates(sessions, completions, startDate, weekStar
     const count = Math.min(goal, Math.floor(distance));
     const level = getLevelForCount(count, goal);
     if (entry?.count === count && entry?.level === level) continue;
-    updates.push({ date: entry?.dateStr || date, mode, count, goal });
+    updates.push({
+      date: entry?.dateStr || date,
+      mode,
+      count,
+      goal,
+      ...(Number.isFinite(firstStartTime) ? { timestamp: firstStartTime } : {}),
+    });
   }
   return updates;
 }

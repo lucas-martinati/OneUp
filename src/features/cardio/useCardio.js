@@ -149,7 +149,13 @@ export function useCardio() {
   useEffect(() => {
     if (!isReady || loading || !sessionsLoaded || !updateExerciseCount) return;
     const updates = getCardioLevelUpdates(sessions, completionsRef.current, startDate, weekStartDay);
-    updates.forEach(({ date, mode, count, goal }) => updateExerciseCount(date, mode, count, goal));
+    updates.forEach(({ date, mode, count, goal, timestamp }) => {
+      if (Number.isFinite(timestamp)) {
+        updateExerciseCount(date, mode, count, goal, null, null, { timestamp });
+      } else {
+        updateExerciseCount(date, mode, count, goal);
+      }
+    });
   }, [sessions, loading, sessionsLoaded, updateExerciseCount, startDate, isReady, weekStartDay]);
 
   const weekNumber = getCurrentWeekNumber(startDate);

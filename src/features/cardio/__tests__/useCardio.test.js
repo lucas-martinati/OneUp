@@ -55,22 +55,34 @@ describe('useCardio automatic weekly levels', () => {
         expect(progress.updateExerciseCount).not.toHaveBeenCalled();
     });
     it('records partial distances for both sports without switching tabs', async () => {
-        loadCardioSessions.mockResolvedValue([session('a', 1800), session('b', 3000, 'cycling')]);
+        const runSession = session('a', 1800);
+        const bikeSession = session('b', 3000, 'cycling');
+        loadCardioSessions.mockResolvedValue([runSession, bikeSession]);
         renderHook(() => useCardio());
-        await waitFor(() => expect(progress.updateExerciseCount).toHaveBeenCalledWith('2026-02-17', 'running', 1800, 3150));
-        expect(progress.updateExerciseCount).toHaveBeenCalledWith('2026-02-17', 'cycling', 3000, 5250);
+        await waitFor(() => expect(progress.updateExerciseCount).toHaveBeenCalledWith('2026-02-17', 'running', 1800, 3150, null, null, { timestamp: runSession.startTime }));
+        expect(progress.updateExerciseCount).toHaveBeenCalledWith('2026-02-17', 'cycling', 3000, 5250, null, null, { timestamp: bikeSession.startTime });
     });
     it('keeps sub-level volume and caps distance credit at the full weekly goal', async () => {
-        loadCardioSessions.mockResolvedValue([session('a', 30), session('b', 20000, 'cycling')]);
+        const runSession = session('a', 30);
+        const bikeSession = session('b', 20000, 'cycling');
+        loadCardioSessions.mockResolvedValue([runSession, bikeSession]);
         renderHook(() => useCardio());
-        await waitFor(() => expect(progress.updateExerciseCount).toHaveBeenCalledWith('2026-02-17', 'running', 30, 3150));
-        expect(progress.updateExerciseCount).toHaveBeenCalledWith('2026-02-17', 'cycling', 5250, 5250);
+        await waitFor(() => expect(progress.updateExerciseCount).toHaveBeenCalledWith('2026-02-17', 'running', 30, 3150, null, null, { timestamp: runSession.startTime }));
+        expect(progress.updateExerciseCount).toHaveBeenCalledWith('2026-02-17', 'cycling', 5250, 5250, null, null, { timestamp: bikeSession.startTime });
+    });
+    it('uses the earliest session timestamp when multiple runs in the same week update the weekly entry', async () => {
+        const mondayRun = session('mon', 1500, 'running', '2026-02-16');
+        const thursdayRun = session('thu', 1200, 'running', '2026-02-19');
+        loadCardioSessions.mockResolvedValue([thursdayRun, mondayRun]);
+        renderHook(() => useCardio());
+        await waitFor(() => expect(progress.updateExerciseCount).toHaveBeenCalledWith('2026-02-16', 'running', 2700, 3150, null, null, { timestamp: mondayRun.startTime }));
     });
     it('reduces the level when an activity is removed', async () => {
+        const runSession = session('a', 1800);
         progress.completions = { '2026-02-17': { running: { count: 3600, goal: 3600, level: 10, isCompleted: true } } };
-        loadCardioSessions.mockResolvedValue([session('a', 1800)]);
+        loadCardioSessions.mockResolvedValue([runSession]);
         renderHook(() => useCardio());
-        await waitFor(() => expect(progress.updateExerciseCount).toHaveBeenCalledWith('2026-02-17', 'running', 1800, 3600));
+        await waitFor(() => expect(progress.updateExerciseCount).toHaveBeenCalledWith('2026-02-17', 'running', 1800, 3600, null, null, { timestamp: runSession.startTime }));
     });
     it('clears a tracked week after the last activity is deleted', async () => {
         progress.completions = { '2026-02-17': { running: { count: 3600, goal: 3600, level: 10, isCompleted: true } } };

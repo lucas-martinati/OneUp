@@ -20,9 +20,34 @@ function getStorageKey(userId) {
   return userId ? `${STORAGE_KEY_BASE}_${userId}` : STORAGE_KEY_BASE;
 }
 
+function isServerTimestampPlaceholder(t) {
+  return !!t && typeof t === 'object' && !!t['.sv'];
+}
+
 function getTsMs(t) {
-  if (!t) return 0;
+  if (!t || isServerTimestampPlaceholder(t)) return 0;
   return typeof t === 'number' ? t : new Date(t).getTime();
+}
+
+function resolveGuestPlaceholder(ex, dateStr, todayStr) {
+  if (!ex || typeof ex !== 'object') return ex;
+  const tsIsPlaceholder = isServerTimestampPlaceholder(ex.timestamp);
+  const completedAtIsPlaceholder = isServerTimestampPlaceholder(ex.completedAt);
+  if (!tsIsPlaceholder && !completedAtIsPlaceholder) return ex;
+  if (dateStr >= todayStr) return ex;
+
+  const fallbackMs = Number.isFinite(ex._clientTimestamp)
+    ? ex._clientTimestamp
+    : Date.parse(`${dateStr}T12:00:00.000Z`);
+  const estimated = !Number.isFinite(ex._clientTimestamp) && Number.isFinite(fallbackMs);
+  const resolved = Number.isFinite(fallbackMs) ? fallbackMs : null;
+
+  return {
+    ...ex,
+    ...(tsIsPlaceholder ? { timestamp: resolved } : {}),
+    ...(completedAtIsPlaceholder ? { completedAt: resolved } : {}),
+    ...(estimated ? { timestampEstimated: true } : {}),
+  };
 }
 
 async function loadFromStorage(userId) {
@@ -100,11 +125,18 @@ async function saveToStorage(userId, state) {
 }
 
 /** Build a "day done" object for all exercises (used in backfill) */
-function makeAllDone(selectedExercises = null, difficulties = {}, includeTimestamp = true) {
+function makeAllDone(selectedExercises = null, difficulties = {}, includeTimestamp = true, isGuest = false) {
   const entry = {};
   const exercisesToComplete = selectedExercises
     ? EXERCISES.filter(ex => selectedExercises.includes(ex.id))
     : EXERCISES;
+
+  const rawTs = includeTimestamp ? serverTimestamp() : null;
+  let resolvedTs = null;
+  if (includeTimestamp) {
+    resolvedTs = isGuest && isServerTimestampPlaceholder(rawTs) ? Date.now() : rawTs;
+  }
+  const clientTs = includeTimestamp && isServerTimestampPlaceholder(resolvedTs) ? Date.now() : undefined;
 
   for (const ex of exercisesToComplete) {
     const diff = difficulties[ex.id];
@@ -116,7 +148,12 @@ function makeAllDone(selectedExercises = null, difficulties = {}, includeTimesta
       // Both the client and the Cloud Function read this field — see
       // @shared/achievementStats.js — falling back to a UTC approximation only for
       // legacy entries that predate it.
-      ...(includeTimestamp ? { timestamp: serverTimestamp(), localHour: new Date().getHours() } : {}),
+      ...(includeTimestamp ? {
+        timestamp: resolvedTs,
+        completedAt: resolvedTs,
+        ...(Number.isFinite(clientTs) ? { _clientTimestamp: clientTs } : {}),
+        localHour: new Date().getHours(),
+      } : {}),
       // Lock a non-default completion difficulty onto the day so a later global
       // change can't retroactively alter it. 1.0 is the max (full reps) and needs
       // no lock — lowering the goal later still leaves the day done — so it is
@@ -383,11 +420,13 @@ export const useProgressStore = create((set, get) => ({
       if (currentlyDone) {
         const updated = {};
         for (const [exId, exData] of Object.entries(day)) {
-          updated[exId] = { ...exData, count: 0, level: 0, isCompleted: false, timestamp: serverTimestamp() };
+          const next = { ...exData, count: 0, level: 0, isCompleted: false, timestamp: serverTimestamp() };
+          delete next.completedAt;
+          updated[exId] = next;
         }
         newCompletions[dateStr] = updated;
       } else {
-        newCompletions[dateStr] = makeAllDone(null, difficulties);
+        newCompletions[dateStr] = makeAllDone(null, difficulties, true, !state._userId);
       }
       return { completions: newCompletions, lastCompletionChange: serverTimestamp() };
     });
@@ -457,7 +496,7 @@ export const useProgressStore = create((set, get) => ({
     return get().completions[dateStr]?.[exerciseId]?.isCompleted || false;
   },
 
-  updateExerciseCount: (dateStr, exerciseId, newCount, dailyGoal, weight = null, difficulty = null) => {
+  updateExerciseCount: (dateStr, exerciseId, newCount, dailyGoal, weight = null, difficulty = null, options = null) => {
     let changed = false;
     set((state) => {
       const current = state.completions[dateStr]?.[exerciseId] || {};
@@ -467,14 +506,47 @@ export const useProgressStore = create((set, get) => ({
       const level = getLevelForCount(finalCount, goal);
       const isNowDone = level > 0;
       const wasDone = current.isCompleted || false;
+      const explicitTs = Number.isFinite(options?.timestamp) ? options.timestamp : null;
       let timestamp = current.timestamp;
+      let completedAt = current.completedAt;
+      let clientTimestamp = current._clientTimestamp;
       // Every volume edit gets a sync timestamp. Preserve the first validation
-      // hour so subsequent edits do not change time-of-day achievements.
+      // hour and first validation timestamp so subsequent edits or delayed syncs
+      // do not alter time-of-day achievements or caught-up day detection.
       let localHour = current.localHour;
 
       if (finalCount !== (current.count || 0) || wasDone !== isNowDone) {
-        timestamp = serverTimestamp();
-        if (isNowDone && !wasDone) localHour = new Date().getHours();
+        if (explicitTs !== null) {
+          timestamp = explicitTs;
+          clientTimestamp = undefined;
+        } else {
+          const nextTs = serverTimestamp();
+          // Guest accounts are never synced until sign-in, possibly weeks later:
+          // storing a Firebase placeholder would stamp all past guest days with
+          // the future sign-in time. Record the real local time instead.
+          if (!state._userId && isServerTimestampPlaceholder(nextTs)) {
+            timestamp = Date.now();
+            clientTimestamp = undefined;
+          } else {
+            timestamp = nextTs;
+            clientTimestamp = isServerTimestampPlaceholder(nextTs) ? Date.now() : undefined;
+          }
+        }
+
+        if (isNowDone && !wasDone) {
+          localHour = explicitTs !== null ? new Date(explicitTs).getHours() : new Date().getHours();
+          completedAt = timestamp;
+        } else if (isNowDone && wasDone) {
+          if (completedAt === undefined) {
+            if (current.timestamp !== undefined && current.timestamp !== null && !isServerTimestampPlaceholder(current.timestamp)) {
+              completedAt = current.timestamp;
+            } else {
+              completedAt = timestamp;
+            }
+          }
+        } else {
+          completedAt = undefined;
+        }
       }
 
       // Lock the completion-time difficulty onto the day so later global changes
@@ -488,6 +560,8 @@ export const useProgressStore = create((set, get) => ({
         ...(current.legacyCardio ? { legacyCardio: true } : {}),
         isCompleted: isNowDone,
         timestamp,
+        ...(completedAt !== undefined ? { completedAt } : {}),
+        ...(Number.isFinite(clientTimestamp) ? { _clientTimestamp: clientTimestamp } : {}),
         ...(current.timestampEstimated && timestamp === current.timestamp ? { timestampEstimated: true } : {}),
         ...(Number.isInteger(localHour) ? { localHour } : {}),
         ...((weight !== null && weight !== undefined) ? { weight } : {}),
@@ -799,12 +873,18 @@ export const useProgressStore = create((set, get) => ({
       if (!validated) return { success: false, error: 'Invalid guest data' };
 
       set((state) => {
+        const todayStr = getLocalDateStr(new Date());
         const mergedCompletions = { ...state.completions };
         Object.keys(validated.completions).forEach(dateStr => {
+          const rawGuestDay = validated.completions[dateStr];
+          const guestDay = {};
+          for (const [exId, ex] of Object.entries(rawGuestDay || {})) {
+            guestDay[exId] = resolveGuestPlaceholder(ex, dateStr, todayStr);
+          }
+
           if (!mergedCompletions[dateStr]) {
-            mergedCompletions[dateStr] = { ...validated.completions[dateStr] };
+            mergedCompletions[dateStr] = { ...guestDay };
           } else {
-            const guestDay = validated.completions[dateStr];
             const userDay = { ...mergedCompletions[dateStr] };
             
             const allExIds = new Set([...Object.keys(guestDay), ...Object.keys(userDay)]);
@@ -836,6 +916,23 @@ export const useProgressStore = create((set, get) => ({
                 const fallbackLocalHour = preferGuest ? userEx.localHour : guestEx.localHour;
                 const localHour = Number.isInteger(primaryLocalHour) ? primaryLocalHour : fallbackLocalHour;
 
+                // Preserve earliest known completedAt when merged exercise is completed
+                const userCompletedAt = userEx.isCompleted ? (userEx.completedAt ?? userEx.timestamp) : null;
+                const guestCompletedAt = guestEx.isCompleted ? (guestEx.completedAt ?? guestEx.timestamp) : null;
+                const userCompletedMs = getTsMs(userCompletedAt);
+                const guestCompletedMs = getTsMs(guestCompletedAt);
+                let completedAt;
+                if (isCompleted) {
+                  if (userCompletedMs > 0 && guestCompletedMs > 0) {
+                    completedAt = userCompletedMs <= guestCompletedMs ? userCompletedAt : guestCompletedAt;
+                  } else if (userCompletedMs > 0) {
+                    completedAt = userCompletedAt;
+                  } else if (guestCompletedMs > 0) {
+                    completedAt = guestCompletedAt;
+                  }
+                }
+                const timestampEstimated = (preferGuest ? guestEx.timestampEstimated : userEx.timestampEstimated) || false;
+
                 userDay[exId] = {
                   isCompleted,
                   ...mergeLevelMetadata(userEx, guestEx, count),
@@ -843,6 +940,8 @@ export const useProgressStore = create((set, get) => ({
                   ...(weight !== undefined && weight !== null ? { weight } : {}),
                   ...(difficulty !== undefined && difficulty !== null ? { difficulty } : {}),
                   ...(timestamp ? { timestamp } : {}),
+                  ...(completedAt ? { completedAt } : {}),
+                  ...(timestampEstimated ? { timestampEstimated: true } : {}),
                   ...(Number.isInteger(localHour) ? { localHour } : {}),
                 };
               }

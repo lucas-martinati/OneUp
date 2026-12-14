@@ -48,32 +48,69 @@ export function isPerfectDay(dayCompletions, exercises = []) {
     return exercises.every(ex => isFullCompletion(dayCompletions[ex.id]));
 }
 
+const CARDIO_EXERCISE_IDS = new Set(['running', 'cycling']);
+
+function parsePrimitiveTimestampMs(ts) {
+    if (!ts || typeof ts === 'object') return NaN;
+    return typeof ts === 'number' ? ts : new Date(ts).getTime();
+}
+
+function isTimestampOutsideNormalWindow(tsMs, localDayStartUTC) {
+    const diffHours = (tsMs - localDayStartUTC) / (1000 * 60 * 60);
+    return diffHours < -15 || diffHours >= 37;
+}
+
 /**
  * Indique si un jour a été "rattrapé" : tous les exercices complétés et datés
  * l'ont été en dehors de la fenêtre normale (avant -15h ou au-delà de +37h par
  * rapport au début du jour local), signe d'une complétion tardive/anticipée.
+ *
+ * Exclusions anti-faux-positifs :
+ * - Le cardio (running/cycling) provient de providers externes (Strava / Health
+ *   Connect) agrégés à la semaine sur le premier jour d'activité et synchronisés
+ *   rétroactivement jusqu'à 14 jours : une complétion cardio n'est jamais rattrapée.
+ * - Les timestamps estimés (`timestampEstimated`) ne prouvent pas un rattrapage.
+ * - Si `completedAt` (première validation) ou `timestamp` tombe dans la fenêtre
+ *   normale, l'exercice a été validé à temps (même si un edit/sync ultérieur a
+ *   avancé `timestamp`).
+ *
  * @param {Object} dayCompletions - Completions for a specific day
  * @param {string} dateString - The date string (YYYY-MM-DD)
  * @returns {boolean}
  */
 export function isCaughtUpDay(dayCompletions, dateString) {
-    const completedExs = Object.values(dayCompletions || {}).filter(ex => {
-        if (!ex?.isCompleted || !ex?.timestamp) return false;
-        if (typeof ex.timestamp === 'object') return false;
-        const timeMs = typeof ex.timestamp === 'number' ? ex.timestamp : new Date(ex.timestamp).getTime();
-        return !isNaN(timeMs);
-    });
-    return completedExs.length > 0 && completedExs.every(ex => {
-        const tsMs = typeof ex.timestamp === 'number' ? ex.timestamp : new Date(ex.timestamp).getTime();
-        const parts = dateString.split('-');
-        if (parts.length !== 3) return false;
-        const year = parseInt(parts[0], 10);
-        const month = parseInt(parts[1], 10) - 1;
-        const day = parseInt(parts[2], 10);
-        const localDayStartUTC = Date.UTC(year, month, day);
-        const diffHours = (tsMs - localDayStartUTC) / (1000 * 60 * 60);
-        return diffHours < -15 || diffHours >= 37;
-    });
+    if (!dayCompletions || typeof dayCompletions !== 'object' || typeof dateString !== 'string') {
+        return false;
+    }
+    const parts = dateString.split('-');
+    if (parts.length !== 3) return false;
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+    if (isNaN(year) || isNaN(month) || isNaN(day)) return false;
+    const localDayStartUTC = Date.UTC(year, month, day);
+
+    let hasCheckedEntry = false;
+
+    for (const [exId, ex] of Object.entries(dayCompletions)) {
+        if (!ex?.isCompleted) continue;
+        if (CARDIO_EXERCISE_IDS.has(exId)) return false;
+        if (ex.timestampEstimated) return false;
+
+        const completedAtMs = parsePrimitiveTimestampMs(ex.completedAt);
+        const timestampMs = parsePrimitiveTimestampMs(ex.timestamp);
+        const hasCompletedAt = !isNaN(completedAtMs);
+        const hasTimestamp = !isNaN(timestampMs);
+        if (!hasCompletedAt && !hasTimestamp) continue;
+
+        hasCheckedEntry = true;
+
+        const completedAtOutside = !hasCompletedAt || isTimestampOutsideNormalWindow(completedAtMs, localDayStartUTC);
+        const timestampOutside = !hasTimestamp || isTimestampOutsideNormalWindow(timestampMs, localDayStartUTC);
+        if (!completedAtOutside || !timestampOutside) return false;
+    }
+
+    return hasCheckedEntry;
 }
 
 /**

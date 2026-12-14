@@ -41,6 +41,8 @@ function getDayNumber(startDate, dateStr) {
   return Math.floor((utcCurrent - utcStart) / (1000 * 60 * 60 * 24)) + 1;
 }
 
+const CARDIO_EXERCISE_IDS = new Set(['running', 'cycling']);
+
 function isTimestampSuspicious(dateStr, timestamp) {
   if (!timestamp) return false;
   
@@ -354,9 +356,15 @@ async function recomputeLeaderboardEntry(uid, progress, beforeProgress = null) {
         if (!dayChanged) continue;
 
         for (const [exId, exData] of Object.entries(afterDay)) {
+          if (CARDIO_EXERCISE_IDS.has(exId)) continue;
+          if (exData?.timestampEstimated) continue;
           const wasCompleted = beforeDay[exId]?.isCompleted;
           // If the exercise was newly completed or the timestamp changed in this write
           if (exData?.isCompleted && (!wasCompleted || beforeDay[exId]?.timestamp !== exData.timestamp)) {
+            // Preserve legitimate days: if first-completion timestamp is already valid,
+            // a subsequent count edit or sync is not backdating.
+            if (exData.completedAt && !isTimestampSuspicious(dateStr, exData.completedAt)) continue;
+            if (wasCompleted && beforeDay[exId]?.timestamp && !isTimestampSuspicious(dateStr, beforeDay[exId].timestamp)) continue;
             if (exData.timestamp) {
               const ts = typeof exData.timestamp === 'number' ? exData.timestamp : new Date(exData.timestamp).getTime();
               // Only check if the completion happened in this write (within the last 10 minutes)
@@ -376,8 +384,11 @@ async function recomputeLeaderboardEntry(uid, progress, beforeProgress = null) {
       // Only scan completions written in the last 10 minutes (to avoid scanning historical data)
       for (const [dateStr, day] of Object.entries(completions)) {
         if (!day || typeof day !== 'object') continue;
-        for (const [, exData] of Object.entries(day)) {
+        for (const [exId, exData] of Object.entries(day)) {
+          if (CARDIO_EXERCISE_IDS.has(exId)) continue;
+          if (exData?.timestampEstimated) continue;
           if (exData?.isCompleted && exData.timestamp) {
+            if (exData.completedAt && !isTimestampSuspicious(dateStr, exData.completedAt)) continue;
             const ts = typeof exData.timestamp === 'number' ? exData.timestamp : new Date(exData.timestamp).getTime();
             if (!isNaN(ts) && Math.abs(nowMs - ts) < 10 * 60 * 1000) { // within 10 minutes
               if (isTimestampSuspicious(dateStr, ts)) {

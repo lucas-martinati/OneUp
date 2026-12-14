@@ -134,4 +134,59 @@ describe('useProgressAutoSave', () => {
 
     expect(saveToCloudMock).not.toHaveBeenCalled();
   });
+
+  it('still flushes saveToCloud on visibility hidden when sync is paused (e.g. phone locked during ExercisePanel)', async () => {
+    const auth = { isSignedIn: true, loading: false };
+    useCloudSyncStore.mockImplementation((selector) => {
+      const str = selector.toString();
+      if (str.includes('isSyncPaused')) return true;
+      if (str.includes('conflictCheckDone')) return true;
+      if (str.includes('isInitialSyncDone')) return true;
+      if (str.includes('conflictData')) return null;
+      return null;
+    });
+
+    renderHook(() => useProgressAutoSave(auth));
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.runAllTimersAsync();
+
+    expect(saveToCloudMock).toHaveBeenCalledTimes(1);
+
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'visible',
+    });
+  });
+
+  it('does not flush on visibility hidden when an unresolved conflict exists', async () => {
+    const auth = { isSignedIn: true, loading: false };
+    useCloudSyncStore.mockImplementation((selector) => {
+      const str = selector.toString();
+      if (str.includes('conflictCheckDone')) return true;
+      if (str.includes('isInitialSyncDone')) return true;
+      if (str.includes('conflictData')) return { completions: {} };
+      return null;
+    });
+
+    renderHook(() => useProgressAutoSave(auth));
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.runAllTimersAsync();
+
+    expect(saveToCloudMock).not.toHaveBeenCalled();
+
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'visible',
+    });
+  });
 });

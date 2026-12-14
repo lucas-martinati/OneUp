@@ -1,14 +1,47 @@
 import { createLogger } from './logger';
+import { getLocalDateStr } from '@shared/dateUtils';
 
 const logger = createLogger('SyncUtils');
 
-function getTimestamp(lcc, isPlaceholder) {
-  if (isPlaceholder || !lcc) return 0;
+function isPlaceholder(ts) {
+  return !!ts && typeof ts === 'object' && !!ts['.sv'];
+}
+
+function getResolvedCompletedAt(ex, tsIsPlaceholder) {
+  if (!isPlaceholder(ex.completedAt) && ex.completedAt) return ex.completedAt;
+  if (!tsIsPlaceholder && ex.timestamp) return ex.timestamp;
+  return null;
+}
+
+function getTimestamp(lcc, isPlaceholderVal) {
+  if (isPlaceholderVal || !lcc) return 0;
   return new Date(lcc).getTime();
+}
+
+/**
+ * Resolve a Firebase serverTimestamp() placeholder that survived past its
+ * calendar day (e.g. completed offline, bad signal, or app killed before sync).
+ * Sending `{ '.sv': 'timestamp' }` on a later day would make Firebase stamp
+ * the past day with today's time, creating a false "caught-up day" flag.
+ * Same-day writes (dateStr >= todayStr) keep the server placeholder intact.
+ */
+function resolveStalePlaceholder(ts, clientTimestamp, dateStr, todayStr) {
+  if (!isPlaceholder(ts) || dateStr >= todayStr) {
+    return { value: ts, estimated: false };
+  }
+  if (Number.isFinite(clientTimestamp)) {
+    return { value: clientTimestamp, estimated: false };
+  }
+  const historical = Date.parse(`${dateStr}T12:00:00.000Z`);
+  if (Number.isFinite(historical)) {
+    return { value: historical, estimated: true };
+  }
+  return { value: null, estimated: false };
 }
 
 export function sanitizeForCloud(data) {
   if (!data || !data.completions) return data;
+  const todayStr = getLocalDateStr(new Date());
   const sanitizedCompletions = {};
   Object.keys(data.completions).forEach(dateStr => {
     const dayEntry = data.completions[dateStr];
@@ -17,10 +50,18 @@ export function sanitizeForCloud(data) {
     Object.keys(dayEntry).forEach(exerciseId => {
       const ex = dayEntry[exerciseId];
       if (!ex || typeof ex !== 'object') return;
+      const resolvedTs = resolveStalePlaceholder(ex.timestamp || null, ex._clientTimestamp, dateStr, todayStr);
+      const resolvedCompletedAt = ex.completedAt !== undefined
+        ? resolveStalePlaceholder(ex.completedAt, ex._clientTimestamp, dateStr, todayStr)
+        : { value: undefined, estimated: false };
+      const isEstimated = !!(ex.timestampEstimated || resolvedTs.estimated || resolvedCompletedAt.estimated);
       sanitizedDay[exerciseId] = {
         isCompleted: ex.isCompleted || false,
-        timestamp: ex.timestamp || null,
-        ...(ex.timestampEstimated ? { timestampEstimated: true } : {}),
+        timestamp: resolvedTs.value,
+        ...(resolvedCompletedAt.value !== undefined && resolvedCompletedAt.value !== null
+          ? { completedAt: resolvedCompletedAt.value }
+          : {}),
+        ...(isEstimated ? { timestampEstimated: true } : {}),
         // Sync the local completion hour so the Cloud Function can compute the
         // time-of-day badges (incl. the 3-4am ghost) from the user's real hour
         // rather than an unrecoverable UTC approximation — see @shared/achievementStats.
@@ -158,8 +199,8 @@ export function mergeData(localData, cloudData) {
           const cloudEx = cloudDay[exId];
           const localEx = merged[exId];
           
-          const localIsPlaceholder = localEx?.timestamp && typeof localEx.timestamp === 'object' && localEx.timestamp['.sv'];
-          const cloudIsPlaceholder = cloudEx?.timestamp && typeof cloudEx.timestamp === 'object' && cloudEx.timestamp['.sv'];
+          const localIsPlaceholder = isPlaceholder(localEx?.timestamp);
+          const cloudIsPlaceholder = isPlaceholder(cloudEx?.timestamp);
           
           const localTs = getTimestamp(localEx?.timestamp, localIsPlaceholder);
           const cloudTs = getTimestamp(cloudEx?.timestamp, cloudIsPlaceholder);
@@ -172,6 +213,31 @@ export function mergeData(localData, cloudData) {
           if (!localEx || cloudIsNewer || localHasNoTimestamp || cloudReplacesPlaceholder) {
             merged[exId] = { ...localEx, ...cloudEx };
             if (cloudEx.timestamp && !cloudEx.timestampEstimated) delete merged[exId].timestampEstimated;
+            if (!isPlaceholder(merged[exId].timestamp)) delete merged[exId]._clientTimestamp;
+            if (!merged[exId].isCompleted) delete merged[exId].completedAt;
+          }
+
+          // Preserve the earliest resolved completedAt when both sides agree the exercise is completed
+          if (merged[exId]?.isCompleted && localEx?.isCompleted && cloudEx?.isCompleted) {
+            const localCompleted = getResolvedCompletedAt(localEx, localIsPlaceholder);
+            const cloudCompleted = getResolvedCompletedAt(cloudEx, cloudIsPlaceholder);
+            const mergedHasPlaceholderCompleted = isPlaceholder(merged[exId].completedAt);
+            const localCompletedMs = localCompleted ? getTimestamp(localCompleted, false) : 0;
+            const cloudCompletedMs = cloudCompleted ? getTimestamp(cloudCompleted, false) : 0;
+            const hasExplicitCompletedAt = localEx.completedAt !== undefined || cloudEx.completedAt !== undefined;
+
+            if (mergedHasPlaceholderCompleted || hasExplicitCompletedAt || (localIsPlaceholder && cloudCompletedMs > 0)) {
+              if (localCompletedMs > 0 && cloudCompletedMs > 0) {
+                merged[exId] = {
+                  ...merged[exId],
+                  completedAt: localCompletedMs <= cloudCompletedMs ? localCompleted : cloudCompleted,
+                };
+              } else if (cloudCompletedMs > 0) {
+                merged[exId] = { ...merged[exId], completedAt: cloudCompleted };
+              } else if (localCompletedMs > 0) {
+                merged[exId] = { ...merged[exId], completedAt: localCompleted };
+              }
+            }
           }
         });
 

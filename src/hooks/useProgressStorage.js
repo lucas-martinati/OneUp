@@ -88,6 +88,8 @@ function migrateLegacyEntry(entry) {
       migrated[key] = {
         isCompleted: val.isCompleted !== undefined ? val.isCompleted : (val.done || false),
         timestamp: val.timestamp || null,
+        ...(val.completedAt !== undefined ? { completedAt: val.completedAt } : {}),
+        ...(Number.isFinite(val._clientTimestamp) ? { _clientTimestamp: val._clientTimestamp } : {}),
         ...(val.timestampEstimated ? { timestampEstimated: true } : {}),
         ...(Number.isInteger(val.localHour) ? { localHour: val.localHour } : {}),
         ...(Number.isInteger(val.level) ? { level: val.level } : {}),

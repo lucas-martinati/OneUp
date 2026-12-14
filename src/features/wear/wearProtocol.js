@@ -28,11 +28,21 @@ export function reduceWearOperation(state, operation, catalog, scope) {
     const goal = entry.goal > 0 ? entry.goal : ex.goal;
     const count = Math.max(0, Math.min(goal, (entry.count || 0) + operation.delta));
     const level = getLevelForCount(count, goal);
+    const now = Date.now();
+    const rawOccurredAt = Number(operation.occurredAt);
+    const occurredAt = Number.isFinite(rawOccurredAt) && rawOccurredAt > 0
+      ? Math.min(now, rawOccurredAt)
+      : now;
+    const isNowDone = level > 0;
+    const existingCompletedAt = entry.completedAt ?? (entry.isCompleted ? entry.timestamp : undefined);
+    const completedAt = isNowDone ? (existingCompletedAt ?? occurredAt) : undefined;
     const next = {
-      ...entry, count, goal, level, isCompleted: level > 0, timestamp: Date.now(),
+      ...entry, count, goal, level, isCompleted: isNowDone, timestamp: occurredAt,
+      ...(completedAt !== undefined ? { completedAt } : {}),
       ...(Number.isInteger(entry.localHour) ? {} : { localHour: Math.max(0, Math.min(23, operation.localHour || 0)) }),
       ...(Number.isFinite(ex.weight) ? { weight: ex.weight } : {}),
     };
+    if (!isNowDone) delete next.completedAt;
     delete next.timestampEstimated;
     completions = { ...completions, [operation.date]: { ...day, [ex.id]: next } };
   } else {
